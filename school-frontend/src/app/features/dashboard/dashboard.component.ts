@@ -47,10 +47,15 @@ export class DashboardComponent implements OnInit {
   }
 
   loadDashboardData() {
+    console.log('🔄 Cargando datos del dashboard...');
+    
     this.dashboardService.getStats()
       .pipe(
         catchError(error => {
-          console.warn('No se pudieron cargar las estadísticas del dashboard. Backend no disponible.');
+          console.error('❌ Error al cargar estadísticas:', error);
+          console.warn('⚠️ No se pudieron cargar las estadísticas del dashboard. Mostrando valores por defecto.');
+          
+          // Retornar stats vacíos como fallback
           return of({
             totalStudents: 0,
             totalGroups: 0,
@@ -59,7 +64,21 @@ export class DashboardComponent implements OnInit {
           });
         })
       )
-      .subscribe(data => this.stats = data);
+      .subscribe({
+        next: (data) => {
+          console.log('✅ Estadísticas recibidas en componente:', data);
+          this.stats = data;
+        },
+        error: (err) => {
+          console.error('❌ Error inesperado al suscribirse:', err);
+          this.stats = {
+            totalStudents: 0,
+            totalGroups: 0,
+            totalSubjects: 0,
+            activePeriods: 0
+          };
+        }
+      });
 
     this.dashboardService.getRecentActivity()
       .pipe(

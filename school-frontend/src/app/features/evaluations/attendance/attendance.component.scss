@@ -57,19 +57,45 @@ mat-card {
         min-width: 250px;
     }
 
-    .load-button {
+    .filter-actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-top: 8px;
+        /* Adds space above buttons if they wrap */
+    }
+
+    .load-button,
+    .export-button {
         height: 56px;
-        background: linear-gradient(135deg, #B8C5E0 0%, #A8B8D8 100%) !important;
-        color: white !important;
         border-radius: 12px;
         font-weight: 600;
         padding: 0 32px;
-        box-shadow: 0 4px 12px rgba(184, 197, 224, 0.3) !important;
         transition: all 0.3s ease;
+    }
+
+    .load-button {
+        background: linear-gradient(135deg, #B8C5E0 0%, #A8B8D8 100%) !important;
+        color: white !important;
+        box-shadow: 0 4px 12px rgba(184, 197, 224, 0.3) !important;
 
         &:hover:not(:disabled) {
             transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(184, 197, 224, 0.4) !important;
+        }
+
+        &:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    }
+
+    .export-button {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+
+        &:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15) !important;
         }
 
         &:disabled {
@@ -154,7 +180,7 @@ mat-card {
 
 .stat-card.total-card {
     background: linear-gradient(135deg, #B8C5E0 0%, #A8B8D8 100%) !important;
-    
+
     &::before {
         background: white;
     }
@@ -162,7 +188,7 @@ mat-card {
 
 .stat-card.present-card {
     background: linear-gradient(135deg, #B8DFD8 0%, #A5D6CE 100%) !important;
-    
+
     &::before {
         background: white;
     }
@@ -170,7 +196,7 @@ mat-card {
 
 .stat-card.absent-card {
     background: linear-gradient(135deg, #F4BFC4 0%, #F0A8B0 100%) !important;
-    
+
     &::before {
         background: white;
     }
@@ -178,7 +204,7 @@ mat-card {
 
 .stat-card.late-card {
     background: linear-gradient(135deg, #E8BFDB 0%, #DDA8CE 100%) !important;
-    
+
     &::before {
         background: white;
     }
@@ -186,7 +212,7 @@ mat-card {
 
 .stat-card.excused-card {
     background: linear-gradient(135deg, #B0E0E6 0%, #9DD4DB 100%) !important;
-    
+
     &::before {
         background: white;
     }
@@ -341,7 +367,7 @@ mat-card {
 
 .notes-field {
     width: 100%;
-    
+
     ::ng-deep {
         .mat-mdc-form-field-flex {
             align-items: center;
@@ -375,7 +401,7 @@ mat-card {
     min-width: 40px !important;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
-    
+
     mat-icon {
         font-size: 20px;
         width: 20px;
@@ -405,7 +431,7 @@ mat-card {
             color: white !important;
             border: 2px solid #A5D6CE;
             box-shadow: 0 4px 12px rgba(165, 214, 206, 0.4) !important;
-            
+
             mat-icon {
                 animation: bounce 0.4s ease;
             }
@@ -426,7 +452,7 @@ mat-card {
             color: white !important;
             border: 2px solid #F0A8B0;
             box-shadow: 0 4px 12px rgba(240, 168, 176, 0.4) !important;
-            
+
             mat-icon {
                 animation: bounce 0.4s ease;
             }
@@ -447,7 +473,7 @@ mat-card {
             color: white !important;
             border: 2px solid #DDA8CE;
             box-shadow: 0 4px 12px rgba(221, 168, 206, 0.4) !important;
-            
+
             mat-icon {
                 animation: bounce 0.4s ease;
             }
@@ -468,7 +494,7 @@ mat-card {
             color: white !important;
             border: 2px solid #9DD4DB;
             box-shadow: 0 4px 12px rgba(157, 212, 219, 0.4) !important;
-            
+
             mat-icon {
                 animation: bounce 0.4s ease;
             }
@@ -477,9 +503,12 @@ mat-card {
 }
 
 @keyframes bounce {
-    0%, 100% {
+
+    0%,
+    100% {
         transform: scale(1);
     }
+
     50% {
         transform: scale(1.2);
     }
@@ -624,9 +653,12 @@ mat-card {
 }
 
 @keyframes float {
-    0%, 100% {
+
+    0%,
+    100% {
         transform: translateY(0);
     }
+
     50% {
         transform: translateY(-10px);
     }
@@ -672,6 +704,7 @@ mat-card {
         }
     }
 }
+
 // Estilos para la vista toggle
 .view-toggle {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -701,10 +734,15 @@ mat-card {
 // Estilos para vista global
 .global-view {
     animation: fadeIn 0.5s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    /* Space between filter card, stats, and table */
 }
 
 .global-stats {
-    margin-bottom: 32px;
+    margin-bottom: 24px;
+    /* Additional spacing to prevent clutter */
 }
 
 .global-attendance-table {

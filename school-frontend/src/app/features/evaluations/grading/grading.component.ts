@@ -1,4 +1,3 @@
-
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormsModule } from '@angular/forms';
@@ -20,10 +19,12 @@ import { EvaluationsService } from '../../../core/services/evaluations.service';
 import { SubjectsService } from '../../../core/services/subjects.service';
 import { StudentsService } from '../../../core/services/students.service';
 import { GradesService } from '../../../core/services/grades.service';
+import { AttendanceService } from '../../../core/services/attendance.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Subject } from '../../../core/models/subject.model';
 import { Evaluation } from '../../../core/models/evaluation.model';
 import { HelpIconComponent } from '../../../shared/components/help-icon/help-icon.component';
+import * as XLSX from 'xlsx';
 
 @Component({
     selector: 'app-grading',
@@ -77,6 +78,7 @@ export class GradingComponent implements OnInit {
         private subjectsService: SubjectsService,
         private studentsService: StudentsService,
         private gradesService: GradesService,
+        private attendanceService: AttendanceService,
         private notificationService: NotificationService,
         private snackBar: MatSnackBar,
         private router: Router
@@ -470,26 +472,28 @@ export class GradingComponent implements OnInit {
         }
 
         console.log('🔄 Cargando promedios finales para materia:', subjectId);
-        
+
         // Cargar información de la materia para obtener la escala
         this.subjectsService.getById(subjectId).subscribe({
             next: (subject) => {
                 this.selectedSubjectForFinal = subject;
                 console.log('📚 Materia cargada:', subject);
-                
-                // Cargar todas las calificaciones y estudiantes para calcular promedios por tipo
+
+                // Cargar todas las calificaciones, estudiantes y asistencias
                 const requests = {
                     students: this.studentsService.getAll().pipe(catchError(() => of([]))),
-                    grades: this.gradesService.getAll().pipe(catchError(() => of([])))
+                    grades: this.gradesService.getAll().pipe(catchError(() => of([]))),
+                    attendances: this.attendanceService.getBySubject(subjectId).pipe(catchError(() => of([])))
                 };
 
                 forkJoin(requests).subscribe({
                     next: (data) => {
                         const students = data.students;
                         const allGrades = data.grades;
-                        
+                        const allAttendances = data.attendances || [];
+
                         // Filtrar calificaciones por materia
-                        const subjectGrades = allGrades.filter(g => 
+                        const subjectGrades = allGrades.filter(g =>
                             g.evaluationItem && g.evaluationItem.subjectId === Number(subjectId)
                         );
 
@@ -505,55 +509,125 @@ export class GradingComponent implements OnInit {
                             console.log(`📊 Estudiante: ${student.fullName}, Calificaciones encontradas: ${studentGrades.length}`);
 
                             // Calcular promedios por tipo de evaluación
-                            const taskGrades = studentGrades.filter(g => 
-                                g.evaluationItem?.type?.toLowerCase() === 'tarea'
-                            ).map(g => Number(g.score)).filter(s => !isNaN(s) && s > 0);
-                            
-                            const examGrades = studentGrades.filter(g => 
-                                g.evaluationItem?.type?.toLowerCase() === 'examen' || 
-                                g.evaluationItem?.type?.toLowerCase() === 'exámen'
-                            ).map(g => Number(g.score)).filter(s => !isNaN(s) && s > 0);
-                            
-                            const projectGrades = studentGrades.filter(g => 
-                                g.evaluationItem?.type?.toLowerCase() === 'proyecto'
-                            ).map(g => Number(g.score)).filter(s => !isNaN(s) && s > 0);
-                            
-                            const attendanceGrades = studentGrades.filter(g => 
-                                g.evaluationItem?.type?.toLowerCase() === 'asistencia'
+                            const taskGrades = studentGrades.filter(g =>
+                                g.evaluationItem?.type?.toLowerCase() === 'tarea' ||
+                                g.evaluationItem?.type?.toLowerCase() === 'homework'
                             ).map(g => Number(g.score)).filter(s => !isNaN(s) && s > 0);
 
-                            console.log(`  📝 Tareas: ${taskGrades.length}, Exámenes: ${examGrades.length}, Proyectos: ${projectGrades.length}, Asistencia: ${attendanceGrades.length}`);
+                            const examGrades = studentGrades.filter(g =>
+                                g.evaluationItem?.type?.toLowerCase() === 'examen' ||
+                                g.evaluationItem?.type?.toLowerCase() === 'exámen' ||
+                                g.evaluationItem?.type?.toLowerCase() === 'exam'
+                            ).map(g => Number(g.score)).filter(s => !isNaN(s) && s > 0);
+
+                            const projectGrades = studentGrades.filter(g =>
+                                g.evaluationItem?.type?.toLowerCase() === 'proyecto' ||
+                                g.evaluationItem?.type?.toLowerCase() === 'project'
+                            ).map(g => Number(g.score)).filter(s => !isNaN(s) && s > 0);
+
+                            // 1. Obtener calificaciones si "Asistencia" se registró como un item de evaluación viejo
+                            const dbAttendanceGrades = studentGrades.filter(g =>
+                                g.evaluationItem?.type?.toLowerCase() === 'asistencia' ||
+                                g.evaluationItem?.type?.toLowerCase() === 'attendance'
+                            ).map(g => Number(g.score)).filter(s => !isNaN(s) && s > 0);
+
+                            // 2. Extraer la asistencia real registrada en el módulo de asistencias
+                            const studentAttendances = allAttendances.filter(a => {
+                                const matchedStudentId = a.studentAssignment?.student?.id || a.studentAssignment?.studentId || a.user?.id || a.userId;
+                                return matchedStudentId === student.id;
+                            });
+
+                            // Considerar: 100 para present/excused, 50 para late, 0 para absent
+                            const calculatedAttendanceScores = studentAttendances.map(a => {
+                                if (a.status === 'present' || a.status === 'excused') return 100;
+                                if (a.status === 'late') return 50;
+                                return 0; // absent
+                            });
+
+                            // Combinar ambos métodos
+                            const attendanceGrades = [...dbAttendanceGrades, ...calculatedAttendanceScores];
+
+                            const participationGrades = studentGrades.filter(g =>
+                                g.evaluationItem?.type?.toLowerCase() === 'participación' ||
+                                g.evaluationItem?.type?.toLowerCase() === 'participacion' ||
+                                g.evaluationItem?.type?.toLowerCase() === 'participation'
+                            ).map(g => Number(g.score)).filter(s => !isNaN(s) && s > 0);
 
                             // Calcular promedios
-                            const tasksAverage = taskGrades.length > 0 
-                                ? Math.round((taskGrades.reduce((a, b) => a + b, 0) / taskGrades.length) * 10) / 10 
-                                : null;
-                            
-                            const examsAverage = examGrades.length > 0 
-                                ? Math.round((examGrades.reduce((a, b) => a + b, 0) / examGrades.length) * 10) / 10 
-                                : null;
-                            
-                            const projectsAverage = projectGrades.length > 0 
-                                ? Math.round((projectGrades.reduce((a, b) => a + b, 0) / projectGrades.length) * 10) / 10 
-                                : null;
-                            
-                            const attendanceAverage = attendanceGrades.length > 0 
-                                ? Math.round((attendanceGrades.reduce((a, b) => a + b, 0) / attendanceGrades.length) * 10) / 10 
+                            const tasksAverage = taskGrades.length > 0
+                                ? Math.round((taskGrades.reduce((a, b) => a + b, 0) / taskGrades.length) * 10) / 10
                                 : null;
 
-                            // Calcular promedio general
-                            const allScores = studentGrades
-                                .map(g => Number(g.score))
-                                .filter(s => !isNaN(s) && s > 0);
-                            
-                            const average = allScores.length > 0 
-                                ? Math.round((allScores.reduce((a, b) => a + b, 0) / allScores.length) * 10) / 10 
-                                : 0;
+                            const examsAverage = examGrades.length > 0
+                                ? Math.round((examGrades.reduce((a, b) => a + b, 0) / examGrades.length) * 10) / 10
+                                : null;
 
-                            // Calcular porcentaje de asistencia
-                            const attendancePercentage = attendanceGrades.length > 0
-                                ? Math.round((attendanceGrades.filter(g => g >= 90).length / attendanceGrades.length) * 100)
-                                : 0;
+                            const projectsAverage = projectGrades.length > 0
+                                ? Math.round((projectGrades.reduce((a, b) => a + b, 0) / projectGrades.length) * 10) / 10
+                                : null;
+
+                            const attendanceAverage = attendanceGrades.length > 0
+                                ? Math.round((attendanceGrades.reduce((a, b) => a + b, 0) / attendanceGrades.length) * 10) / 10
+                                : null;
+
+                            const participationAverage = participationGrades.length > 0
+                                ? Math.round((participationGrades.reduce((a, b) => a + b, 0) / participationGrades.length) * 10) / 10
+                                : null;
+
+                            // Calcular promedio general usando escala evaluativa si aplica
+                            let average = 0;
+                            const gradingScale = subject.gradingScale;
+
+                            if (gradingScale && Object.keys(gradingScale).length > 0) {
+                                let weightedSum = 0;
+
+                                // Helper function para sumar al peso
+                                const applyWeight = (key: string, stdAvg: number | null) => {
+                                    const weight = Number(gradingScale[key]);
+                                    if (weight > 0) {
+                                        const finalCategoryAvg = stdAvg !== null ? stdAvg : 0;
+                                        weightedSum += (finalCategoryAvg * (weight / 100));
+                                    }
+                                };
+
+                                // Asociar claves (soportando ambas configuraciones o si el usuario guardó otra cosa)
+                                Object.keys(gradingScale).forEach(key => {
+                                    const lowerKey = key.toLowerCase();
+                                    if (['homework', 'tarea'].includes(lowerKey)) {
+                                        applyWeight(key, tasksAverage);
+                                    } else if (['exam', 'examen', 'exámen'].includes(lowerKey)) {
+                                        applyWeight(key, examsAverage);
+                                    } else if (['project', 'proyecto'].includes(lowerKey)) {
+                                        applyWeight(key, projectsAverage);
+                                    } else if (['attendance', 'asistencia'].includes(lowerKey)) {
+                                        applyWeight(key, attendanceAverage);
+                                    } else if (['participation', 'participación', 'participacion'].includes(lowerKey)) {
+                                        applyWeight(key, participationAverage);
+                                    } else {
+                                        // Para rubros custom (si los hay) ignorarlos o tomar promedio 0
+                                        applyWeight(key, 0);
+                                    }
+                                });
+
+                                average = Math.round(weightedSum * 10) / 10;
+                            } else {
+                                // Fallback al promedio aritmético general
+                                const allScores = studentGrades
+                                    .map(g => Number(g.score))
+                                    .filter(s => !isNaN(s) && s > 0);
+
+                                average = allScores.length > 0
+                                    ? Math.round((allScores.reduce((a, b) => a + b, 0) / allScores.length) * 10) / 10
+                                    : 0;
+                            }
+
+                            // Calcular porcentaje de asistencia visual
+                            let attendancePercentage = 0;
+                            if (studentAttendances.length > 0) {
+                                attendancePercentage = Math.round((studentAttendances.filter(a => a.status === 'present' || a.status === 'late' || a.status === 'excused').length / studentAttendances.length) * 100);
+                            } else if (dbAttendanceGrades.length > 0) {
+                                attendancePercentage = Math.round((dbAttendanceGrades.filter(g => g >= 90).length / dbAttendanceGrades.length) * 100);
+                            }
 
                             return {
                                 studentId: student.id,
@@ -691,7 +765,7 @@ export class GradingComponent implements OnInit {
         }
 
         const scale = this.selectedSubjectForFinal.gradeScale;
-        
+
         if (average >= scale.superiorMin) return scale.superiorLabel || 'Superior';
         if (average >= scale.highMin) return scale.highLabel || 'Alto';
         if (average >= scale.basicMin) return scale.basicLabel || 'Básico';
@@ -706,5 +780,208 @@ export class GradingComponent implements OnInit {
         if (level.includes('Básico')) return 'basico';
         if (level.includes('Bajo')) return 'bajo';
         return 'insuficiente';
+    }
+
+    exportToExcel() {
+        if (this.currentView === 'grading') {
+            this.exportGradingToExcel();
+        } else if (this.currentView === 'global') {
+            this.exportGlobalToExcel();
+        } else if (this.currentView === 'final') {
+            this.exportFinalToExcel();
+        }
+    }
+
+    exportGradingToExcel() {
+        if (!this.gradingData || this.gradingData.length === 0) {
+            this.notificationService.error('No hay datos para exportar');
+            return;
+        }
+
+        const subjectName = this.getSelectedSubjectName();
+        const evaluationName = this.getSelectedEvaluationName();
+        const currentDate = new Date().toLocaleDateString('es-ES');
+
+        // Preparar datos para la hoja de Excel
+        const excelData = this.gradingData.map((student, index) => ({
+            'No.': index + 1,
+            'Estudiante': student.studentName || 'N/A',
+            'Estado': this.getStatusText(student.status),
+            'Calificación': student.score !== null && student.score !== undefined ? student.score : 'Sin calificar',
+            'Retroalimentación': student.feedback || 'Sin comentarios',
+            'No Entregó': student.notSubmitted ? 'Sí' : 'No'
+        }));
+
+        // Crear libro de trabajo
+        const worksheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(excelData);
+
+        // Ajustar ancho de columnas
+        const columnWidths = [
+            { wch: 5 },  // No.
+            { wch: 30 }, // Estudiante
+            { wch: 15 }, // Estado
+            { wch: 12 }, // Calificación
+            { wch: 40 }, // Retroalimentación
+            { wch: 12 }  // No Entregó
+        ];
+        worksheet['!cols'] = columnWidths;
+
+        // Crear libro y agregar hoja
+        const workbook: XLSX.WorkBook = {
+            Sheets: { 'Calificaciones': worksheet },
+            SheetNames: ['Calificaciones']
+        };
+
+        // Agregar metadatos en la primera fila
+        const metadata = [
+            [`Materia: ${subjectName}`, '', '', '', '', ''],
+            [`Evaluación: ${evaluationName}`, '', '', '', '', ''],
+            [`Fecha de exportación: ${currentDate}`, '', '', '', '', ''],
+            [`Total de estudiantes: ${this.students.length}`, '', '', '', '', ''],
+            [`Calificados: ${this.getGradedCount()}`, '', '', '', '', ''],
+            [`Pendientes: ${this.getPendingCount()}`, '', '', '', '', ''],
+            [`Promedio: ${this.getAverageScore()}`, '', '', '', '', ''],
+            ['', '', '', '', '', ''] // Fila vacía
+        ];
+
+        // Insertar metadatos al inicio
+        XLSX.utils.sheet_add_aoa(worksheet, metadata, { origin: 'A1' });
+        XLSX.utils.sheet_add_json(worksheet, excelData, { origin: 'A9', skipHeader: false });
+
+        // Generar archivo y descargar
+        const fileName = `Calificaciones_${subjectName}_${evaluationName}_${new Date().getTime()}.xlsx`;
+        XLSX.writeFile(workbook, fileName);
+
+        this.notificationService.success('Reporte exportado exitosamente');
+    }
+
+    exportGlobalToExcel() {
+        if (!this.globalGradesData || this.globalGradesData.length === 0) {
+            this.notificationService.error('No hay datos para exportar');
+            return;
+        }
+
+        const currentDate = new Date().toLocaleDateString('es-ES');
+
+        // Preparar datos para la hoja de Excel
+        const excelData = this.globalGradesData.map((student, index) => ({
+            'No.': index + 1,
+            'Estudiante': student.studentName || 'N/A',
+            'Cantidad de Evaluaciones': student.evaluationsCount || 0,
+            'Promedio': student.average || 0,
+            'Calificación Más Alta': student.highest || 0,
+            'Calificación Más Baja': student.lowest || 0,
+            'Total de Calificaciones': student.totalGrades || 0
+        }));
+
+        // Crear libro de trabajo
+        const worksheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(excelData);
+
+        // Ajustar ancho de columnas
+        const columnWidths = [
+            { wch: 5 },  // No.
+            { wch: 30 }, // Estudiante
+            { wch: 22 }, // Cantidad
+            { wch: 12 }, // Promedio
+            { wch: 18 }, // Más Alta
+            { wch: 18 }, // Más Baja
+            { wch: 20 }  // Total
+        ];
+        worksheet['!cols'] = columnWidths;
+
+        // Crear libro y agregar hoja
+        const workbook: XLSX.WorkBook = {
+            Sheets: { 'Vista Global': worksheet },
+            SheetNames: ['Vista Global']
+        };
+
+        // Agregar metadatos
+        const metadata = [
+            [`Reporte de Calificaciones - Vista Global`, '', '', '', '', '', ''],
+            [`Fecha de exportación: ${currentDate}`, '', '', '', '', '', ''],
+            [`Total de estudiantes: ${this.getGlobalTotalStudents()}`, '', '', '', '', '', ''],
+            [`Promedio general: ${this.getGlobalAverageScore()}`, '', '', '', '', '', ''],
+            [`Calificación más alta: ${this.getGlobalHighestScore()}`, '', '', '', '', '', ''],
+            [`Calificación más baja: ${this.getGlobalLowestScore()}`, '', '', '', '', '', ''],
+            ['', '', '', '', '', '', ''] // Fila vacía
+        ];
+
+        XLSX.utils.sheet_add_aoa(worksheet, metadata, { origin: 'A1' });
+        XLSX.utils.sheet_add_json(worksheet, excelData, { origin: 'A8', skipHeader: false });
+
+        // Generar archivo y descargar
+        const fileName = `Calificaciones_Vista_Global_${new Date().getTime()}.xlsx`;
+        XLSX.writeFile(workbook, fileName);
+
+        this.notificationService.success('Reporte exportado exitosamente');
+    }
+
+    exportFinalToExcel() {
+        if (!this.finalGradesData || this.finalGradesData.length === 0) {
+            this.notificationService.error('No hay datos para exportar');
+            return;
+        }
+
+        const subjectName = this.selectedSubjectForFinal?.name || 'Materia';
+        const currentDate = new Date().toLocaleDateString('es-ES');
+
+        // Preparar datos para la hoja de Excel
+        const excelData = this.finalGradesData.map((student, index) => ({
+            'No.': index + 1,
+            'Estudiante': student.studentName || 'N/A',
+            'Tareas': student.tasksAverage !== null ? `${student.tasksAverage} (${student.tasksCount})` : 'Sin datos',
+            'Exámenes': student.examsAverage !== null ? `${student.examsAverage} (${student.examsCount})` : 'Sin datos',
+            'Proyectos': student.projectsAverage !== null ? `${student.projectsAverage} (${student.projectsCount})` : 'Sin datos',
+            'Asistencia': student.attendanceAverage !== null ? `${student.attendanceAverage} (${student.attendancePercentage}%)` : 'Sin datos',
+            'Promedio Final': student.average || 0,
+            'Desempeño': this.getPerformanceLevel(student.average)
+        }));
+
+        // Crear libro de trabajo
+        const worksheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(excelData);
+
+        // Ajustar ancho de columnas
+        const columnWidths = [
+            { wch: 5 },  // No.
+            { wch: 30 }, // Estudiante
+            { wch: 18 }, // Tareas (promedio + cantidad)
+            { wch: 18 }, // Exámenes (promedio + cantidad)
+            { wch: 18 }, // Proyectos (promedio + cantidad)
+            { wch: 20 }, // Asistencia (promedio + porcentaje)
+            { wch: 15 }, // Promedio
+            { wch: 15 }  // Desempeño
+        ];
+        worksheet['!cols'] = columnWidths;
+
+        // Crear libro y agregar hoja
+        const workbook: XLSX.WorkBook = {
+            Sheets: { 'Promedios Finales': worksheet },
+            SheetNames: ['Promedios Finales']
+        };
+
+        // Calcular estadísticas
+        const validAverages = this.finalGradesData.filter(s => s.average && s.average > 0);
+        const overallAverage = validAverages.length > 0
+            ? Math.round((validAverages.reduce((sum, s) => sum + s.average, 0) / validAverages.length) * 10) / 10
+            : 0;
+
+        // Agregar metadatos
+        const metadata = [
+            [`Reporte de Promedios Finales`, '', '', '', '', '', '', ''],
+            [`Materia: ${subjectName}`, '', '', '', '', '', '', ''],
+            [`Fecha de exportación: ${currentDate}`, '', '', '', '', '', '', ''],
+            [`Total de estudiantes: ${this.finalGradesData.length}`, '', '', '', '', '', '', ''],
+            [`Promedio general: ${overallAverage}`, '', '', '', '', '', '', ''],
+            ['', '', '', '', '', '', '', ''] // Fila vacía
+        ];
+
+        XLSX.utils.sheet_add_aoa(worksheet, metadata, { origin: 'A1' });
+        XLSX.utils.sheet_add_json(worksheet, excelData, { origin: 'A7', skipHeader: false });
+
+        // Generar archivo y descargar
+        const fileName = `Promedios_Finales_${subjectName}_${new Date().getTime()}.xlsx`;
+        XLSX.writeFile(workbook, fileName);
+
+        this.notificationService.success('Reporte exportado exitosamente');
     }
 }

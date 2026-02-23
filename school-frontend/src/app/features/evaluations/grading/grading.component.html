@@ -4,7 +4,7 @@
         <div class="title-row">
             <h2>Calificaciones</h2>
             <app-help-icon
-                message="Asigna calificaciones a los estudiantes para cada evaluaciÃ³n y periodo acadÃ©mico."></app-help-icon>
+                message="Asigna calificaciones a los estudiantes para cada Evaluacion y periodo acadÃ©mico."></app-help-icon>
         </div>
     </div>
 
@@ -40,7 +40,7 @@
                 </mat-form-field>
 
                 <mat-form-field appearance="outline" class="evaluation-field">
-                    <mat-label>EvaluaciÃ³n</mat-label>
+                    <mat-label>Evaluacion</mat-label>
                     <mat-select formControlName="evaluationId">
                         <mat-option *ngFor="let evaluation of evaluations" [value]="evaluation.id">
                             <div class="evaluation-option">
@@ -66,7 +66,7 @@
             </form>
         </mat-card>
 
-        <!-- Tarjetas de estadÃ­sticas -->
+        <!-- Tarjetas de estadísticas -->
         <div class="stats-cards" *ngIf="gradingData.length > 0">
             <mat-card class="stat-card total-card">
                 <mat-icon>people</mat-icon>
@@ -100,8 +100,15 @@
                 </div>
             </mat-card>
         </div>
+        
+        <div class="export-button-container">
+            <button mat-raised-button color="accent" (click)="exportToExcel()" class="export-button">
+                <mat-icon>download</mat-icon>
+                Exportar a Excel
+            </button>
+        </div>
 
-        <!-- InformaciÃ³n de evaluaciÃ³n seleccionada -->
+        <!-- InformaciÃ³n de Evaluacion seleccionada -->
         <mat-card class="evaluation-info" *ngIf="gradingData.length > 0">
             <div class="info-row">
                 <div class="info-item">
@@ -114,7 +121,7 @@
                 <div class="info-item">
                     <mat-icon>assignment</mat-icon>
                     <div class="info-text">
-                        <span class="info-label">EvaluaciÃ³n</span>
+                        <span class="info-label">Evaluacion</span>
                         <span class="info-value">{{ getSelectedEvaluationName() }}</span>
                     </div>
                 </div>
@@ -227,7 +234,7 @@
         <div class="no-data" *ngIf="gradingData.length === 0">
             <mat-icon>grading</mat-icon>
             <p>No hay estudiantes para calificar</p>
-            <span class="sub-text">Selecciona una materia y evaluaciÃ³n para comenzar</span>
+            <span class="sub-text">Selecciona una materia y Evaluacion para comenzar</span>
         </div>
     </div>
 
@@ -248,7 +255,7 @@
                 </mat-form-field>
 
                 <mat-form-field appearance="outline" class="evaluation-field">
-                    <mat-label>EvaluaciÃ³n (Opcional)</mat-label>
+                    <mat-label>Evaluacion (Opcional)</mat-label>
                     <mat-select formControlName="evaluationId">
                         <mat-option [value]="null">Todas las evaluaciones</mat-option>
                         <mat-option *ngFor="let evaluation of evaluations" [value]="evaluation.id">
@@ -265,7 +272,7 @@
             </form>
         </mat-card>
 
-        <!-- EstadÃ­sticas Globales -->
+        <!-- Estadísticas Globales -->
         <div class="stats-cards global-stats" *ngIf="globalGradesData.length > 0">
             <mat-card class="stat-card total-card">
                 <mat-icon>people</mat-icon>
@@ -286,7 +293,7 @@
             <mat-card class="stat-card highest-card">
                 <mat-icon>arrow_upward</mat-icon>
                 <div class="stat-info">
-                    <span class="stat-label">CalificaciÃ³n MÃ¡s Alta</span>
+                    <span class="stat-label">Calificación Más Alta</span>
                     <span class="stat-value">{{ getGlobalHighestScore() }}</span>
                 </div>
             </mat-card>
@@ -294,10 +301,15 @@
             <mat-card class="stat-card lowest-card">
                 <mat-icon>arrow_downward</mat-icon>
                 <div class="stat-info">
-                    <span class="stat-label">CalificaciÃ³n MÃ¡s Baja</span>
+                    <span class="stat-label">Calificación Más Baja</span>
                     <span class="stat-value">{{ getGlobalLowestScore() }}</span>
                 </div>
             </mat-card>
+
+            <button mat-raised-button color="accent" (click)="exportToExcel()" class="export-button">
+                <mat-icon>download</mat-icon>
+                Exportar a Excel
+            </button>
         </div>
 
         <!-- Tabla Global -->
@@ -415,8 +427,8 @@
                     <mat-icon matPrefix>book</mat-icon>
                 </mat-form-field>
 
-                <button mat-raised-button color="primary" (click)="loadFinalGrades()" 
-                        [disabled]="!filterForm.get('subjectId')?.value" class="load-button">
+                <button mat-raised-button color="primary" (click)="loadFinalGrades()"
+                    [disabled]="!filterForm.get('subjectId')?.value" class="load-button">
                     <mat-icon>calculate</mat-icon>
                     Calcular Promedios
                 </button>
@@ -432,18 +444,22 @@
             <div class="scale-items">
                 <div class="scale-item superior">
                     <span class="scale-range">{{ selectedSubjectForFinal.gradeScale.superiorMin }} - 100</span>
-                    <span class="scale-label">{{ selectedSubjectForFinal.gradeScale.superiorLabel || 'Superior' }}</span>
+                    <span class="scale-label">{{ selectedSubjectForFinal.gradeScale.superiorLabel || 'Superior'
+                        }}</span>
                 </div>
                 <div class="scale-item high">
-                    <span class="scale-range">{{ selectedSubjectForFinal.gradeScale.highMin }} - {{ selectedSubjectForFinal.gradeScale.superiorMin - 0.1 }}</span>
+                    <span class="scale-range">{{ selectedSubjectForFinal.gradeScale.highMin }} - {{
+                        selectedSubjectForFinal.gradeScale.superiorMin - 0.1 }}</span>
                     <span class="scale-label">{{ selectedSubjectForFinal.gradeScale.highLabel || 'Alto' }}</span>
                 </div>
                 <div class="scale-item basic">
-                    <span class="scale-range">{{ selectedSubjectForFinal.gradeScale.basicMin }} - {{ selectedSubjectForFinal.gradeScale.highMin - 0.1 }}</span>
+                    <span class="scale-range">{{ selectedSubjectForFinal.gradeScale.basicMin }} - {{
+                        selectedSubjectForFinal.gradeScale.highMin - 0.1 }}</span>
                     <span class="scale-label">{{ selectedSubjectForFinal.gradeScale.basicLabel || 'Básico' }}</span>
                 </div>
                 <div class="scale-item low">
-                    <span class="scale-range">{{ selectedSubjectForFinal.gradeScale.lowMin }} - {{ selectedSubjectForFinal.gradeScale.basicMin - 0.1 }}</span>
+                    <span class="scale-range">{{ selectedSubjectForFinal.gradeScale.lowMin }} - {{
+                        selectedSubjectForFinal.gradeScale.basicMin - 0.1 }}</span>
                     <span class="scale-label">{{ selectedSubjectForFinal.gradeScale.lowLabel || 'Bajo' }}</span>
                 </div>
                 <div class="scale-item insufficient">
@@ -452,6 +468,14 @@
                 </div>
             </div>
         </mat-card>
+
+        <!-- Botón de exportar -->
+        <div class="export-section" *ngIf="finalGradesData.length > 0">
+            <button mat-raised-button color="accent" (click)="exportToExcel()" class="export-button-final">
+                <mat-icon>download</mat-icon>
+                Exportar Promedios a Excel
+            </button>
+        </div>
 
         <!-- Tabla de Promedios -->
         <mat-card class="grades-table-card" *ngIf="filterForm.get('subjectId')?.value">
@@ -547,7 +571,8 @@
                             </div>
                         </th>
                         <td mat-cell *matCellDef="let element">
-                            <div class="grade-detail" *ngIf="element.attendanceAverage && element.attendanceAverage > 0; else noData">
+                            <div class="grade-detail"
+                                *ngIf="element.attendanceAverage && element.attendanceAverage > 0; else noData">
                                 <span class="grade-value" [class]="getPerformanceClass(element.attendanceAverage)">
                                     {{ element.attendanceAverage }}
                                 </span>
@@ -585,7 +610,8 @@
                     <ng-container matColumnDef="status">
                         <th mat-header-cell *matHeaderCellDef>Estado</th>
                         <td mat-cell *matCellDef="let element">
-                            <div class="status-badge" [class.passing]="element.average >= 70" [class.failing]="element.average < 70">
+                            <div class="status-badge" [class.passing]="element.average >= 70"
+                                [class.failing]="element.average < 70">
                                 <mat-icon>{{ element.average >= 70 ? 'check_circle' : 'cancel' }}</mat-icon>
                                 <span>{{ element.average >= 70 ? 'Aprobado' : 'Reprobado' }}</span>
                             </div>

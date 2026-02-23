@@ -1,8 +1,13 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SchoolFile } from '../models/school-file.model';
+
+interface UploadResponse {
+    message: string;
+    file: SchoolFile;
+}
 
 @Injectable({
     providedIn: 'root'
@@ -16,10 +21,28 @@ export class FilesService {
         return this.http.get<SchoolFile[]>(this.apiUrl);
     }
 
-    upload(file: File): Observable<any> {
+    getById(id: number): Observable<SchoolFile> {
+        return this.http.get<SchoolFile>(`${this.apiUrl}/${id}`);
+    }
+
+    upload(file: File, reportProgress: boolean = false): Observable<UploadResponse | HttpEvent<UploadResponse>> {
         const formData = new FormData();
         formData.append('file', file);
-        return this.http.post(`${this.apiUrl}/upload`, formData);
+        
+        if (reportProgress) {
+            return this.http.post<UploadResponse>(`${this.apiUrl}/upload`, formData, {
+                reportProgress: true,
+                observe: 'events'
+            });
+        }
+        
+        return this.http.post<UploadResponse>(`${this.apiUrl}/upload`, formData);
+    }
+
+    download(id: number): Observable<Blob> {
+        return this.http.get(`${this.apiUrl}/${id}/download`, {
+            responseType: 'blob'
+        });
     }
 
     delete(id: number): Observable<void> {

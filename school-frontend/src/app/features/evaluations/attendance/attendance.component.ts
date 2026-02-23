@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import * as XLSX from 'xlsx';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -59,7 +60,7 @@ export class AttendanceComponent implements OnInit {
     students: any[] = [];
     attendanceData: any[] = [];
     displayedColumns: string[] = ['name', 'status', 'notes'];
-    
+
     // Vista global
     currentView: 'register' | 'global' = 'register';
     globalAttendanceData: any[] = [];
@@ -236,7 +237,7 @@ export class AttendanceComponent implements OnInit {
                     const requests = this.subjects.map(subject =>
                         this.attendanceService.getStudentAttendance(student.id, subject.id)
                     );
-                    
+
                     return forkJoin(requests).pipe(
                         catchError(error => {
                             console.error(`Error obteniendo asistencias de estudiante ${student.id}:`, error);
@@ -258,10 +259,10 @@ export class AttendanceComponent implements OnInit {
                                 if (Array.isArray(subjectAttendances)) {
                                     subjectAttendances.forEach((att: any) => {
                                         // Verificar que la asistencia pertenece a este estudiante
-                                        const attStudentId = att.studentId || 
-                                                           (att.studentAssignment && att.studentAssignment.studentId) ||
-                                                           (att.studentAssignment && att.studentAssignment.student && att.studentAssignment.student.id);
-                                        
+                                        const attStudentId = att.studentId ||
+                                            (att.studentAssignment && att.studentAssignment.studentId) ||
+                                            (att.studentAssignment && att.studentAssignment.student && att.studentAssignment.student.id);
+
                                         if (Number(attStudentId) === Number(student.id)) {
                                             studentAttendances.push(att);
                                         }
@@ -300,8 +301,8 @@ export class AttendanceComponent implements OnInit {
                             const absentCount = filteredAttendances.filter(a => a.status === 'absent').length;
                             const lateCount = filteredAttendances.filter(a => a.status === 'late').length;
                             const excusedCount = filteredAttendances.filter(a => a.status === 'excused').length;
-                            const attendancePercentage = totalRecords > 0 
-                                ? ((presentCount + lateCount) / totalRecords) * 100 
+                            const attendancePercentage = totalRecords > 0
+                                ? ((presentCount + lateCount) / totalRecords) * 100
                                 : 0;
 
                             // Solo agregar si tiene registros
@@ -320,7 +321,7 @@ export class AttendanceComponent implements OnInit {
                         });
 
                         // Ordenar por nombre
-                        this.globalAttendanceData.sort((a, b) => 
+                        this.globalAttendanceData.sort((a, b) =>
                             a.studentName.localeCompare(b.studentName)
                         );
 
@@ -372,5 +373,49 @@ export class AttendanceComponent implements OnInit {
 
     viewStudentDetail(studentId: number) {
         this.router.navigate(['/students', studentId]);
+    }
+
+    // Exportar asistencia a Excel
+    exportToExcel() {
+        if (this.globalAttendanceData.length === 0) {
+            this.notificationService.info('No hay datos para exportar');
+            return;
+        }
+
+        // Crear array con los datos formateados para Excel
+        const exportData = this.globalAttendanceData.map(student => ({
+            'Estudiante': student.studentName,
+            'Total Registros': student.totalRecords,
+            'Presentes': student.presentCount,
+            'Ausentes': student.absentCount,
+            'Retardos': student.lateCount,
+            'Justificados': student.excusedCount,
+            '% Asistencia': `${student.attendancePercentage}%`
+        }));
+
+        // Construir la hoja de cálculo
+        const worksheet = XLSX.utils.json_to_sheet(exportData);
+
+        // Ajustar el ancho de las columnas
+        const colWidths = [
+            { wch: 40 }, // Estudiante
+            { wch: 15 }, // Total
+            { wch: 15 }, // Presentes
+            { wch: 15 }, // Ausentes
+            { wch: 15 }, // Retardos
+            { wch: 15 }, // Justificados
+            { wch: 15 }  // % Asistencia
+        ];
+        worksheet['!cols'] = colWidths;
+
+        // Crear el libro
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Asistencia Global');
+
+        // Generar archivo y forzar descarga
+        const dateString = new Date().toISOString().split('T')[0];
+        const fileName = `Reporte_Asistencia_${dateString}.xlsx`;
+
+        XLSX.writeFile(workbook, fileName);
     }
 }

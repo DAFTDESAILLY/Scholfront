@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { StudentRecord, CreateStudentRecord } from '../models/student-record.model';
 
 
 @Injectable({
@@ -12,16 +13,16 @@ export class StudentRecordsService {
 
     constructor(private http: HttpClient) { }
 
-    getAll(): Observable<any[]> {
-        return this.http.get<any[]>(this.apiUrl);
+    getAll(): Observable<StudentRecord[]> {
+        return this.http.get<StudentRecord[]>(this.apiUrl);
     }
 
-    getByStudent(studentId: number): Observable<any[]> {
-        return this.http.get<any[]>(`${this.apiUrl}?studentId=${studentId}`);
+    getByStudent(studentId: number): Observable<StudentRecord[]> {
+        return this.http.get<StudentRecord[]>(`${this.apiUrl}?studentId=${studentId}`);
     }
 
-    create(record: any): Observable<any> {
-        return this.http.post<any>(this.apiUrl, record);
+    create(record: CreateStudentRecord): Observable<StudentRecord> {
+        return this.http.post<StudentRecord>(this.apiUrl, record);
     }
 
     delete(id: number): Observable<void> {

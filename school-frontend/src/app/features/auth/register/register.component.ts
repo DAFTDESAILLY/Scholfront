@@ -47,8 +47,19 @@ export class RegisterComponent {
         if (this.registerForm.valid) {
             this.authService.register(this.registerForm.value).subscribe({
                 next: () => {
-                    this.notificationService.success('Registration successful! Please login.');
-                    this.router.navigate(['/auth/login']);
+                    this.authService.login({
+                        email: this.registerForm.value.email,
+                        password: this.registerForm.value.password
+                    }).subscribe({
+                        next: () => {
+                            this.notificationService.success('Registro exitoso. ¡Bienvenido!');
+                            this.router.navigate(['/dashboard']);
+                        },
+                        error: () => {
+                            this.notificationService.success('Registro exitoso. Por favor, inicia sesión.');
+                            this.router.navigate(['/auth/login']);
+                        }
+                    });
                 },
                 error: (err) => {
                     // Error handled by interceptor

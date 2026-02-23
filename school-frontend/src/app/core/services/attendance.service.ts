@@ -44,4 +44,16 @@ export class AttendanceService {
                 })
             );
     }
+
+    getBySubject(subjectId: number): Observable<Attendance[]> {
+        const url = `${this.apiUrl}?subjectId=${subjectId}`;
+        console.log(`📡 API Call: GET ${url}`);
+        return this.http.get<Attendance[]>(url)
+            .pipe(
+                catchError(error => {
+                    console.error(`❌ Error en getBySubject (subjectId=${subjectId}):`, error);
+                    return of([]);
+                })
+            );
+    }
 }

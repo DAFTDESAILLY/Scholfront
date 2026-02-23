@@ -1,23 +1,40 @@
 import { Component, OnInit, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { MatTableModule } from '@angular/material/table';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { StudentAssignmentsService } from '../../../core/services/student-assignments.service';
 import { SubjectsService } from '../../../core/services/subjects.service';
+import { AttendanceService } from '../../../core/services/attendance.service';
 import { Subject } from '../../../core/models/subject.model';
 import { ActivatedRoute } from '@angular/router';
-import { forkJoin } from 'rxjs';
-
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 @Component({
   selector: 'app-student-grades',
   standalone: true,
-  imports: [CommonModule, MatTableModule, MatCardModule, MatIconModule, MatChipsModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    MatTableModule,
+    MatCardModule,
+    MatIconModule,
+    MatChipsModule,
+    MatSelectModule,
+    MatButtonToggleModule,
+    MatProgressBarModule,
+    MatFormFieldModule
+  ],
   template: `
     <div class="grades-container">
       <!-- Resumen de promedios -->
-      <div class="summary-cards" *ngIf="assignments.length > 0">
+      <div class="summary-cards" *ngIf="processedSubjects.length > 0">
         <mat-card class="summary-card general">
           <div class="icon-box">
             <mat-icon>functions</mat-icon>
@@ -33,18 +50,18 @@ import { forkJoin } from 'rxjs';
             <mat-icon>public</mat-icon>
           </div>
           <div class="summary-info">
-            <span class="summary-label">Promedio Global</span>
-            <span class="summary-value">{{ calculateGlobalAverage() | number: '1.1-2' }}</span>
+            <span class="summary-label">Materias Cursadas</span>
+            <span class="summary-value">{{ processedSubjects.length }}</span>
           </div>
         </mat-card>
 
         <mat-card class="summary-card subjects">
           <div class="icon-box">
-            <mat-icon>menu_book</mat-icon>
+            <mat-icon>check_circle</mat-icon>
           </div>
           <div class="summary-info">
-            <span class="summary-label">Asignaturas</span>
-            <span class="summary-value">{{ getUniqueSubjects() }}</span>
+            <span class="summary-label">Materias Aprobadas</span>
+            <span class="summary-value">{{ getPassedSubjectsCount() }}</span>
           </div>
         </mat-card>
 
@@ -53,69 +70,148 @@ import { forkJoin } from 'rxjs';
             <mat-icon>assignment_turned_in</mat-icon>
           </div>
           <div class="summary-info">
-            <span class="summary-label">Evaluaciones</span>
-            <span class="summary-value">{{ getTotalGrades() }}</span>
+            <span class="summary-label">Total Evaluaciones</span>
+            <span class="summary-value">{{ getTotalEvaluationsCount() }}</span>
           </div>
         </mat-card>
       </div>
 
-      <!-- Cuadrícula de Materias -->
-      <div class="subject-grid" *ngIf="groupedAssignments.length > 0; else noGrades">
-        <div *ngFor="let item of groupedAssignments" class="subject-card-wrapper">
-          <mat-card class="subject-card" [class.empty-card]="item.grades?.length === 0">
+      <!-- Selector de Vista -->
+      <div class="view-controls" *ngIf="processedSubjects.length > 0">
+        <mat-button-toggle-group class="view-toggle" [(value)]="currentView">
+            <mat-button-toggle value="global">
+                <mat-icon>analytics</mat-icon>
+                Vista Global
+            </mat-button-toggle>
+            <mat-button-toggle value="subject">
+                <mat-icon>menu_book</mat-icon>
+                Por Materia
+            </mat-button-toggle>
+        </mat-button-toggle-group>
+
+        <!-- Filtro de materia (solo se muestra en vista por materia) -->
+        <mat-form-field appearance="outline" class="subject-selector" *ngIf="currentView === 'subject'">
+          <mat-label>Seleccionar Materia</mat-label>
+          <mat-select [(ngModel)]="selectedSubjectId">
+            <mat-option *ngFor="let subject of processedSubjects" [value]="subject.subjectId">
+              {{ subject.subjectName }} ({{ subject.groupName }})
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <!-- VISTA GLOBAL -->
+      <div class="global-view" *ngIf="currentView === 'global' && processedSubjects.length > 0">
+        <mat-card class="table-card" *ngIf="processedSubjects.length > 0">
+            <div class="table-container">
+                <table mat-table [dataSource]="processedSubjects" class="global-grades-table">
+                    <ng-container matColumnDef="subject">
+                        <th mat-header-cell *matHeaderCellDef>Materia</th>
+                        <td mat-cell *matCellDef="let element">
+                            <div class="subject-cell">
+                                <div class="subject-icon-pill">
+                                    <mat-icon>book</mat-icon>
+                                </div>
+                                <div class="title-lines">
+                                    <span class="subject-name">{{ element.subjectName }}</span>
+                                    <span class="group-tag">{{ element.groupName }}</span>
+                                </div>
+                            </div>
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="evaluations">
+                        <th mat-header-cell *matHeaderCellDef>Rendimiento</th>
+                        <td mat-cell *matCellDef="let element">
+                            <div class="performance-metrics">
+                                <span class="metric" matTooltip="Tareas">📝 {{ element.tasksAverage !== null ? element.tasksAverage : '-' }}</span>
+                                <span class="metric" matTooltip="Exámenes">📄 {{ element.examsAverage !== null ? element.examsAverage : '-' }}</span>
+                                <span class="metric" matTooltip="Asistencia">✅ {{ element.attendancePercentage !== null ? element.attendancePercentage + '%' : '-' }}</span>
+                            </div>
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="average">
+                        <th mat-header-cell *matHeaderCellDef>Promedio Final</th>
+                        <td mat-cell *matCellDef="let element">
+                            <div class="final-score-cell">
+                                <span class="score-badge" [class]="getScoreClass(element.finalAverage)">
+                                    {{ element.finalAverage | number: '1.1-1' }}
+                                </span>
+                                <span class="performance-label">{{ getPerformanceLabel(element.finalAverage) }}</span>
+                            </div>
+                        </td>
+                    </ng-container>
+
+                    <tr mat-header-row *matHeaderRowDef="globalColumns"></tr>
+                    <tr mat-row *matRowDef="let row; columns: globalColumns;" class="grades-row"></tr>
+                </table>
+            </div>
+        </mat-card>
+      </div>
+
+      <!-- VISTA POR MATERIA -->
+      <div class="subject-view" *ngIf="currentView === 'subject' && getSelectedSubjectData()">
+        <ng-container *ngIf="getSelectedSubjectData() as sbj">
+          <mat-card class="subject-detail-card">
             <div class="subject-card-header">
               <div class="subject-main-info">
                 <div class="subject-icon-pill">
-                  <mat-icon>{{ item.grades?.length > 0 ? 'auto_stories' : 'library_books' }}</mat-icon>
+                  <mat-icon>auto_stories</mat-icon>
                 </div>
                 <div class="title-lines">
-                  <span class="subject-name">{{ item.subjectName }}</span>
-                  <span class="group-tag">{{ item.groupName }}</span>
+                  <span class="subject-name">{{ sbj.subjectName }}</span>
+                  <span class="group-tag">{{ sbj.groupName }}</span>
                 </div>
               </div>
-              <div class="subject-stat" *ngIf="item.grades?.length > 0">
-                <span class="stat-pill" [class]="getScoreClass(calculateItemAverage(item))">
-                  {{ calculateItemAverage(item) | number: '1.1-1' }}
+              <div class="subject-stat">
+                <span class="stat-pill" [class]="getScoreClass(sbj.finalAverage)">
+                  PROMEDIO: {{ sbj.finalAverage | number: '1.1-1' }}
                 </span>
               </div>
             </div>
             
-            <mat-card-content>
-              <div class="evaluations-container" *ngIf="item.grades?.length > 0; else emptySubject">
+            <mat-card-content class="detail-content">
+              <!-- Desglose de Evaluación -->
+              <div class="evaluations-container">
                 <div class="eval-header">
                   <span class="h-name">Actividad</span>
+                  <span class="h-type">Tipo</span>
                   <span class="h-score">Nota</span>
                 </div>
                 <div class="eval-rows">
-                  <div *ngFor="let grade of item.grades" class="eval-item">
+                  <div *ngFor="let evalItem of sbj.detailedEvaluations" class="eval-item">
                     <div class="e-info">
-                      <span class="e-title">{{ grade.evaluationItem?.name || 'Evaluación' }}</span>
-                      <span class="e-meta" *ngIf="grade.evaluationItem?.dueDate">
-                        {{ grade.evaluationItem.dueDate | date:'dd MMM' }}
-                      </span>
+                        <mat-icon class="e-icon">{{ getIconForEvalType(evalItem.type) }}</mat-icon>
+                        <div class="e-text">
+                            <span class="e-title">{{ evalItem.title }}</span>
+                            <span class="e-meta" *ngIf="evalItem.date">{{ evalItem.date | date:'dd MMM yyyy' }}</span>
+                        </div>
+                    </div>
+                    <div class="e-type">
+                      <span class="type-tag">{{ getTypeName(evalItem.type) }}</span>
                     </div>
                     <div class="e-score">
-                      <span class="score-badge" [class]="getScoreClass(grade.score)">{{ grade.score }}</span>
+                      <span class="score-badge" [class]="getScoreClass(evalItem.score)">{{ evalItem.score }}</span>
                     </div>
+                  </div>
+                  <div *ngIf="sbj.detailedEvaluations.length === 0" class="empty-evals">
+                    <mat-icon>hourglass_empty</mat-icon>
+                    <p>No hay evaluaciones registradas para esta materia.</p>
                   </div>
                 </div>
               </div>
-              <ng-template #emptySubject>
-                <div class="empty-state-inner">
-                  <mat-icon>hourglass_empty</mat-icon>
-                  <p>Pendiente de calificar</p>
-                </div>
-              </ng-template>
             </mat-card-content>
           </mat-card>
-        </div>
+        </ng-container>
       </div>
 
+      <!-- Empty state -->
       <ng-template #noGrades>
-        <mat-card class="no-data-card glass-panel">
+        <mat-card class="no-data-card glass-panel" *ngIf="processedSubjects.length === 0">
           <div class="no-data">
             <mat-icon>auto_awesome_motion</mat-icon>
-            <p>No se encontraron inscripciones para este estudiante.</p>
+            <p>No se encontraron inscripciones o calificaciones para este estudiante.</p>
           </div>
         </mat-card>
       </ng-template>
@@ -552,73 +648,229 @@ import { forkJoin } from 'rxjs';
       }
     }
 
-    @media (max-width: 1024px) {
-      .summary-cards { 
-        grid-template-columns: repeat(2, 1fr); 
-      }
+    .view-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      gap: 16px;
+      flex-wrap: wrap;
     }
 
-    @media (max-width: 768px) {
-      .grades-container {
-        padding: 4px;
-      }
+    .view-toggle {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        border-radius: 12px;
+        overflow: hidden;
 
-      .summary-cards { 
-        grid-template-columns: 1fr;
-        gap: 16px;
-        margin-bottom: 24px;
-      }
+        ::ng-deep {
+            .mat-button-toggle {
+                border: none !important;
+                font-weight: 600;
+                background: white;
 
-      .summary-card {
-        padding: 20px !important;
-      }
+                &.mat-button-toggle-checked {
+                    background: linear-gradient(135deg, #B8C5E0 0%, #A8B8D8 100%) !important;
+                    color: white !important;
+                }
 
-      .subject-grid { 
-        grid-template-columns: 1fr;
-        gap: 20px; 
-      }
-
-      .subject-card-header {
-        padding: 16px 20px;
-      }
-
-      .eval-item {
-        padding: 12px 20px;
-      }
+                .mat-button-toggle-label-content {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 12px 24px;
+                }
+            }
+        }
     }
 
-    @media (max-width: 640px) {
-      .icon-box {
-        width: 48px;
-        height: 48px;
-      }
+    .subject-selector {
+        width: 300px;
+        background: white;
+        border-radius: 12px;
+        
+        ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+            display: none;
+        }
+    }
 
-      .icon-box mat-icon {
-        font-size: 24px;
-        width: 24px;
-        height: 24px;
-      }
+    .table-card {
+        border-radius: 16px;
+        border: 1px solid var(--neutral-200);
+        overflow: hidden;
+        background: white !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+    }
 
-      .summary-value {
-        font-size: 22px;
-      }
+    .global-grades-table {
+        width: 100%;
 
-      .subject-name {
-        font-size: 15px;
-      }
+        th {
+            background: linear-gradient(135deg, rgba(184, 197, 224, 0.12) 0%, rgba(168, 184, 216, 0.12) 100%);
+            font-weight: 700;
+            color: #1e293b;
+            font-size: 13px;
+            padding: 20px 16px !important;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            border-bottom: 2px solid rgba(184, 197, 224, 0.3);
+        }
+
+        td {
+            padding: 16px !important;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+    }
+
+    .grades-row {
+        transition: all 0.25s ease;
+        &:hover {
+            background-color: rgba(184, 197, 224, 0.06);
+            transform: scale(1.002);
+        }
+    }
+
+    .subject-cell {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .performance-metrics {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .metric {
+        background: #f1f5f9;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+    }
+
+    .final-score-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .performance-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    .subject-detail-card {
+        border-radius: 16px !important;
+        border: 1px solid #e2e8f0 !important;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.06) !important;
+        background: white !important;
+        padding: 0 !important;
+        overflow: hidden;
+    }
+
+    .eval-header {
+      display: flex;
+      padding: 12px 24px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #94a3b8;
+      letter-spacing: 0.6px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .h-name { flex: 2; }
+    .h-type { flex: 1; text-align: center; }
+    .h-score { flex: 1; text-align: right; }
+
+    .eval-item {
+      display: flex;
+      align-items: center;
+      padding: 16px 24px;
+      transition: all 0.25s ease;
+      border-bottom: 1px solid #f8fafc;
+      position: relative;
+    }
+
+    .eval-item:hover {
+        background: rgba(184, 197, 224, 0.06);
+    }
+
+    .e-info { 
+      flex: 2;
+      display: flex; 
+      align-items: center;
+      gap: 12px; 
+    }
+
+    .e-type {
+        flex: 1;
+        text-align: center;
+    }
+
+    .e-score {
+        flex: 1;
+        text-align: right;
+    }
+
+    .e-icon {
+        color: #94a3b8;
+        background: #f1f5f9;
+        padding: 8px;
+        border-radius: 10px;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .type-tag {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        padding: 4px 10px;
+        background: #e2e8f0;
+        color: #475569;
+        border-radius: 12px;
+    }
+
+    .empty-evals {
+        padding: 40px;
+        text-align: center;
+        color: #94a3b8;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .empty-evals mat-icon {
+        font-size: 40px;
+        height: 40px;
+        width: 40px;
     }
   `]
 })
 export class StudentGradesComponent implements OnInit {
   @Input() studentId?: number;
+
+  currentView: 'global' | 'subject' = 'global';
+  selectedSubjectId: number | null = null;
+
   assignments: any[] = [];
-  groupedAssignments: any[] = [];
   subjects: Subject[] = [];
-  displayedColumns: string[] = ['subject', 'evaluations', 'average'];
+  processedSubjects: any[] = [];
+
+  globalColumns: string[] = ['subject', 'evaluations', 'average'];
 
   constructor(
     private studentAssignmentsService: StudentAssignmentsService,
     private subjectsService: SubjectsService,
+    private attendanceService: AttendanceService,
     private route: ActivatedRoute
   ) { }
 
@@ -634,124 +886,163 @@ export class StudentGradesComponent implements OnInit {
   }
 
   loadGrades() {
+    // 1. Fetch Assignments (with grades included) and Subjects
     forkJoin({
       assignments: this.studentAssignmentsService.findByStudent(this.studentId!),
       subjects: this.subjectsService.getAll()
     }).subscribe(({ assignments, subjects }) => {
       this.assignments = assignments;
       this.subjects = subjects;
-      this.groupAssignments();
-      console.log('📊 Subjects loaded:', this.subjects.length);
-      console.log('📊 Assignments loaded:', this.assignments.length);
-      console.log('📊 Grouped:', this.groupedAssignments);
+
+      const groupIds = assignments.map(a => a.groupId);
+      const studentSubjects = subjects.filter(s => groupIds.includes(s.groupId));
+
+      if (studentSubjects.length > 0) {
+        this.selectedSubjectId = studentSubjects[0].id;
+      }
+
+      // 2. Fetch attendance for all related subjects for this student
+      const attendanceObservables = studentSubjects.map(subj =>
+        this.attendanceService.getStudentAttendance(this.studentId!, subj.id).pipe(
+          catchError(() => of([]))
+        )
+      );
+
+      if (attendanceObservables.length > 0) {
+        forkJoin(attendanceObservables).subscribe(attendancesArray => {
+          this.processGradesData(studentSubjects, assignments, attendancesArray);
+        });
+      } else {
+        this.processedSubjects = [];
+      }
     });
   }
 
-  groupAssignments() {
-    const groups: { [key: string]: any } = {};
+  processGradesData(studentSubjects: Subject[], assignments: any[], attendancesArray: any[][]) {
+    const results: any[] = [];
 
-    // 1. Identificar todos los Group IDs a los que el estudiante está asignado
-    const assignedGroupIds = this.assignments.map(a => a.groupId);
+    studentSubjects.forEach((subject, index) => {
+      const assignment = assignments.find(a => a.groupId === subject.groupId);
+      const attendances = attendancesArray[index] || [];
+      const scale = subject.gradingScale || { homework: 30, exam: 70 };
+      const grades = assignment?.grades?.filter((g: any) => g.evaluationItem?.subjectId === subject.id) || [];
 
-    // 2. Filtrar las materias que pertenecen a esos grupos
-    const relevantSubjects = this.subjects.filter(s => assignedGroupIds.includes(s.groupId));
+      // 1. Calcular Asistencia
+      let attendancePercentage = 0;
+      let attendanceAverage = 0;
+      let attendanceDisplay: any = null;
 
-    // 3. Inicializar el objeto groups con todas las materias relevantes
-    relevantSubjects.forEach(subject => {
-      const assignment = this.assignments.find(a => a.groupId === subject.groupId);
-      groups[subject.id] = {
+      if (attendances.length > 0) {
+        let presentCount = 0;
+        let lateCount = 0;
+        let sumScore = 0;
+
+        attendances.forEach((a: any) => {
+          if (a.status === 'present' || a.status === 'excused') {
+            presentCount++;
+            sumScore += 100;
+          } else if (a.status === 'late') {
+            lateCount++;
+            sumScore += 50;
+          }
+        });
+
+        attendancePercentage = Math.round(((presentCount + (lateCount * 0.5)) / attendances.length) * 100);
+        attendanceAverage = Math.round(sumScore / attendances.length);
+
+        attendanceDisplay = {
+          title: 'Asistencia Total',
+          type: 'attendance',
+          date: null,
+          score: attendanceAverage
+        };
+      }
+
+      // 2. Categorizar calificaciones
+      let tasks: any[] = [];
+      let exams: any[] = [];
+      let projects: any[] = [];
+
+      const detailedEvaluations: any[] = [];
+
+      grades.forEach((g: any) => {
+        const item = g.evaluationItem;
+        const evalObj = {
+          id: g.id,
+          title: item?.name || 'Evaluación',
+          type: item?.type || 'exam',
+          date: item?.dueDate,
+          score: Number(g.score || 0)
+        };
+        detailedEvaluations.push(evalObj);
+
+        if (item?.type === 'homework' || item?.name?.toLowerCase().includes('tarea')) tasks.push(evalObj);
+        else if (item?.type === 'project' || item?.name?.toLowerCase().includes('proyecto')) projects.push(evalObj);
+        else exams.push(evalObj);
+      });
+
+      if (attendanceDisplay && scale['attendance']) {
+        detailedEvaluations.push(attendanceDisplay);
+      }
+
+      const tasksAvg = tasks.length > 0 ? tasks.reduce((sum, t) => sum + t.score, 0) / tasks.length : null;
+      const examsAvg = exams.length > 0 ? exams.reduce((sum, e) => sum + e.score, 0) / exams.length : null;
+      const projAvg = projects.length > 0 ? projects.reduce((sum, p) => sum + p.score, 0) / projects.length : null;
+
+      // 3. Calcular Promedio Final según la escala evaluativa
+      let finalAverage = 0;
+      let scaleTotal = 0;
+
+      Object.keys(scale).forEach(key => {
+        const weight = scale[key] / 100;
+        scaleTotal += scale[key];
+
+        if (key === 'homework' && tasksAvg !== null) finalAverage += tasksAvg * weight;
+        else if (key === 'exam' && examsAvg !== null) finalAverage += examsAvg * weight;
+        else if (key === 'project' && projAvg !== null) finalAverage += projAvg * weight;
+        else if (key === 'attendance' && attendanceDisplay) finalAverage += attendanceAverage * weight;
+      });
+
+      // Si la escala no suma 100 pero hay datos, normalizar
+      if (scaleTotal > 0 && finalAverage > 0 && scaleTotal < 100) {
+        finalAverage = (finalAverage / (scaleTotal / 100));
+      }
+
+      results.push({
         subjectId: subject.id,
         subjectName: subject.name,
         groupName: assignment?.group?.name || 'N/A',
-        grades: []
-      };
+        gradingScale: scale,
+        tasksAverage: tasksAvg !== null ? Math.round(tasksAvg * 10) / 10 : null,
+        examsAverage: examsAvg !== null ? Math.round(examsAvg * 10) / 10 : null,
+        projectsAverage: projAvg !== null ? Math.round(projAvg * 10) / 10 : null,
+        attendancePercentage: attendances.length > 0 ? attendancePercentage : null,
+        finalAverage: Math.round(finalAverage * 10) / 10,
+        detailedEvaluations: detailedEvaluations.sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0))
+      });
     });
 
-    // 4. Distribuir las calificaciones existentes
-    this.assignments.forEach(a => {
-      if (a.grades && a.grades.length > 0) {
-        a.grades.forEach((grade: any) => {
-          const subjectId = grade.evaluationItem?.subjectId;
-          if (subjectId) {
-            if (groups[subjectId]) {
-              // Evitar duplicados si la misma nota viene en varias asignaciones por error
-              if (!groups[subjectId].grades.find((g: any) => g.id === grade.id)) {
-                groups[subjectId].grades.push(grade);
-              }
-            } else {
-              // Si tiene nota pero la materia no se encontró filtrando por grupo (caso de respaldo)
-              const subject = this.subjects.find(s => s.id === subjectId);
-              groups[subjectId] = {
-                subjectId: subjectId,
-                subjectName: subject?.name || 'Materia Extra',
-                groupName: a.group?.name || 'N/A',
-                grades: [grade]
-              };
-            }
-          }
-        });
-      }
-    });
-
-    this.groupedAssignments = Object.values(groups);
+    this.processedSubjects = results;
   }
 
-  calculateItemAverage(item: any): number {
-    if (!item.grades || item.grades.length === 0) return 0;
-    const sum = item.grades.reduce((acc: number, grade: any) => acc + Number(grade.score || 0), 0);
-    return sum / item.grades.length;
+  getSelectedSubjectData() {
+    if (!this.selectedSubjectId) return null;
+    return this.processedSubjects.find(s => s.subjectId === this.selectedSubjectId);
   }
 
-  /**
-   * Promedio Global: Promedio de absolutamente todas las evaluaciones registradas.
-   */
-  calculateGlobalAverage(): number {
-    let totalScore = 0;
-    let totalGradesCount = 0;
-
-    this.assignments.forEach(assignment => {
-      if (assignment.grades && assignment.grades.length > 0) {
-        assignment.grades.forEach((grade: any) => {
-          totalScore += Number(grade.score || 0);
-          totalGradesCount++;
-        });
-      }
-    });
-
-    return totalGradesCount > 0 ? totalScore / totalGradesCount : 0;
-  }
-
-  /**
-   * Promedio General: Es el promedio de los promedios de cada materia.
-   * Se considera más equitativo ya que cada materia pesa lo mismo en el general.
-   */
   calculateGeneralAverage(): number {
-    const subjectsWithGrades = this.groupedAssignments.filter(item => item.grades && item.grades.length > 0);
-
-    if (subjectsWithGrades.length === 0) return 0;
-
-    const subjectAveragesSum = subjectsWithGrades.reduce((acc, item) => {
-      return acc + this.calculateItemAverage(item);
-    }, 0);
-
-    return subjectAveragesSum / subjectsWithGrades.length;
+    const validSubjects = this.processedSubjects.filter(s => s.finalAverage > 0);
+    if (validSubjects.length === 0) return 0;
+    const sum = validSubjects.reduce((acc, s) => acc + s.finalAverage, 0);
+    return sum / validSubjects.length;
   }
 
-  getAssignmentAverage(assignment: any): number {
-    if (!assignment.grades || assignment.grades.length === 0) return 0;
-    const sum = assignment.grades.reduce((acc: number, grade: any) => acc + Number(grade.score || 0), 0);
-    return sum / assignment.grades.length;
+  getPassedSubjectsCount(): number {
+    return this.processedSubjects.filter(s => s.finalAverage >= 60).length;
   }
 
-  getUniqueSubjects(): number {
-    return this.groupedAssignments.length;
-  }
-
-  getTotalGrades(): number {
-    if (!this.assignments) return 0;
-    return this.assignments.reduce((total, assignment) => {
-      return total + (assignment.grades?.length || 0);
-    }, 0);
+  getTotalEvaluationsCount(): number {
+    return this.processedSubjects.reduce((total, s) => total + s.detailedEvaluations.length, 0);
   }
 
   getScoreClass(score: any): string {
@@ -761,5 +1052,33 @@ export class StudentGradesComponent implements OnInit {
     if (numScore >= 70) return 'good';
     if (numScore >= 60) return 'regular';
     return 'poor';
+  }
+
+  getPerformanceLabel(score: any): string {
+    if (!score) return 'Sin Evaluar';
+    if (score >= 90) return 'Sobresaliente';
+    if (score >= 70) return 'Bueno';
+    if (score >= 60) return 'Suficiente';
+    return 'Insuficiente';
+  }
+
+  getIconForEvalType(type: string): string {
+    switch (type) {
+      case 'homework': return 'edit_document';
+      case 'exam': return 'assignment';
+      case 'project': return 'architecture';
+      case 'attendance': return 'how_to_reg';
+      default: return 'task';
+    }
+  }
+
+  getTypeName(type: string): string {
+    switch (type) {
+      case 'homework': return 'Tarea';
+      case 'exam': return 'Examen';
+      case 'project': return 'Proyecto';
+      case 'attendance': return 'Asistencia';
+      default: return 'Actividad';
+    }
   }
 }
