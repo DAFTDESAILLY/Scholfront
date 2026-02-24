@@ -391,3 +391,232 @@
 .text-purple {
     color: var(--secondary-color);
 }
+
+// Responsive para Tablet (iPad)
+@media (max-width: 1024px) {
+    .dashboard-v2 {
+        gap: 24px;
+    }
+
+    .dashboard-hero {
+        .hero-title {
+            font-size: 1.75rem;
+        }
+
+        .hero-subtitle {
+            font-size: 1rem;
+        }
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+    }
+
+    .dashboard-content-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .quick-actions-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+
+        .action-btn {
+            padding: 16px;
+            gap: 12px;
+
+            .action-icon-wrapper {
+                width: 44px;
+                height: 44px;
+
+                mat-icon {
+                    font-size: 22px;
+                }
+            }
+
+            .action-title {
+                font-size: 0.9rem;
+            }
+
+            .action-subtitle {
+                font-size: 0.75rem;
+            }
+        }
+    }
+
+    .summary-card {
+        .summary-item {
+            padding: 14px;
+
+            .summary-icon {
+                width: 40px;
+                height: 40px;
+
+                mat-icon {
+                    font-size: 20px;
+                }
+            }
+
+            .summary-value {
+                font-size: 1.25rem;
+            }
+
+            .summary-label {
+                font-size: 0.8rem;
+            }
+        }
+
+        .summary-highlight {
+            padding: 16px;
+
+            .highlight-icon {
+                font-size: 36px;
+            }
+
+            .highlight-value {
+                font-size: 1.1rem;
+            }
+        }
+    }
+}
+
+// Responsive para Mobile (iPhone)
+@media (max-width: 768px) {
+    .dashboard-v2 {
+        gap: 20px;
+    }
+
+    .dashboard-hero {
+        .hero-title {
+            font-size: 1.5rem;
+        }
+
+        .hero-subtitle {
+            font-size: 0.9375rem;
+        }
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    .card-stat {
+        padding: 16px;
+        gap: 12px;
+
+        .stat-icon-wrapper {
+            width: 44px;
+            height: 44px;
+
+            mat-icon {
+                font-size: 22px;
+            }
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+        }
+    }
+
+    .quick-actions-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+
+        .action-btn {
+            padding: 14px 16px;
+
+            .action-icon-wrapper {
+                width: 40px;
+                height: 40px;
+
+                mat-icon {
+                    font-size: 20px;
+                }
+            }
+
+            .action-title {
+                font-size: 0.875rem;
+            }
+
+            .action-subtitle {
+                font-size: 0.7rem;
+            }
+        }
+    }
+
+    .summary-card {
+        .card-title {
+            font-size: 1rem;
+
+            .title-icon {
+                font-size: 20px;
+            }
+        }
+
+        .summary-item {
+            padding: 12px;
+            gap: 10px;
+
+            .summary-icon {
+                width: 36px;
+                height: 36px;
+
+                mat-icon {
+                    font-size: 18px;
+                }
+            }
+
+            .summary-value {
+                font-size: 1.125rem;
+            }
+
+            .summary-label {
+                font-size: 0.75rem;
+            }
+        }
+
+        .summary-highlight {
+            padding: 14px;
+
+            .highlight-icon {
+                font-size: 32px;
+                width: 32px;
+                height: 32px;
+            }
+
+            .highlight-value {
+                font-size: 1rem;
+            }
+
+            .highlight-label {
+                font-size: 0.75rem;
+            }
+        }
+
+        .view-all-btn {
+            font-size: 0.8125rem;
+            padding: 10px 16px;
+
+            mat-icon {
+                font-size: 18px;
+            }
+        }
+    }
+}
+
+// Responsive muy pequeño (iPhone SE, pequeños)
+@media (max-width: 480px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .card-stat {
+        padding: 14px;
+    }
+}

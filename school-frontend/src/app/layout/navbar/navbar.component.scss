@@ -255,13 +255,98 @@
     }
 }
 
-// Mobile responsive adjustments
-@media (max-width: 768px) {
-    .navbar-search {
-        display: none; // Hide search on small screens for now
-    }
+// Tablet adjustments (iPad)
+@media (max-width: 1024px) {
+    .navbar-v2 {
+        height: 60px;
 
-    .navbar-username {
-        display: none;
+        .navbar-content {
+            padding: 0 16px;
+            gap: 16px;
+        }
+
+        .navbar-brand {
+            .navbar-title {
+                font-size: 1rem;
+            }
+        }
+
+        .navbar-search {
+            max-width: 400px;
+        }
+    }
+}
+
+// Mobile adjustments (iPhone)
+@media (max-width: 768px) {
+    .navbar-v2 {
+        height: 56px;
+
+        .navbar-content {
+            padding: 0 12px;
+            gap: 12px;
+        }
+
+        .navbar-brand {
+            .logo-icon {
+                font-size: 24px;
+                width: 24px;
+                height: 24px;
+            }
+
+            .navbar-title {
+                font-size: 0.9rem;
+            }
+        }
+
+        .navbar-search {
+            display: none;
+        }
+
+        .navbar-actions {
+            gap: 4px;
+        }
+
+        .navbar-action {
+            width: 40px;
+            height: 40px;
+
+            mat-icon {
+                font-size: 22px;
+            }
+        }
+
+        .navbar-username {
+            display: none;
+        }
+
+        .navbar-profile {
+            padding: 4px 8px;
+
+            .navbar-avatar-placeholder {
+                width: 28px;
+                height: 28px;
+                font-size: 12px;
+            }
+
+            mat-icon {
+                font-size: 20px;
+            }
+        }
+    }
+}
+
+@media (max-width: 480px) {
+    .navbar-v2 {
+        .navbar-content {
+            padding: 0 8px;
+            gap: 8px;
+        }
+
+        .navbar-brand {
+            .navbar-title {
+                display: none;
+            }
+        }
     }
 }

@@ -126,3 +126,53 @@
         }
     }
 }
+
+// Responsive para Tablet (iPad)
+@media (max-width: 1024px) {
+    .sidebar-v2 {
+        width: 220px;
+
+        .sidebar-item {
+            padding: 10px 20px;
+            gap: 12px;
+
+            .sidebar-icon {
+                font-size: 22px;
+                width: 22px;
+                height: 22px;
+            }
+
+            .sidebar-label {
+                font-size: 0.8125rem;
+            }
+        }
+    }
+}
+
+// Responsive para Mobile (iPhone)
+@media (max-width: 768px) {
+    .sidebar-v2 {
+        width: 280px;
+        max-width: 85vw;
+        z-index: 1100;
+
+        .sidebar-toggle {
+            display: none;
+        }
+
+        .sidebar-item {
+            padding: 14px 20px;
+            margin: 0 12px 6px;
+
+            .sidebar-icon {
+                font-size: 24px;
+                width: 24px;
+                height: 24px;
+            }
+
+            .sidebar-label {
+                font-size: 0.9375rem;
+            }
+        }
+    }
+}

@@ -21,16 +21,14 @@
 
 .main-content {
     flex: 1;
-    padding: 0; // Padding handled by content-wrapper or components
+    padding: 0;
 
     .content-wrapper {
         padding: 24px;
-        max-width: 1400px; // Limit content width for large screens
+        max-width: 1400px;
         margin: 0 auto;
         width: 100%;
         box-sizing: border-box;
-
-        // Fade in animation
         animation: fadeIn 0.4s ease-out;
     }
 }
@@ -47,8 +45,22 @@
     }
 }
 
+// Tablet (iPad)
+@media (max-width: 1024px) {
+    .main-content .content-wrapper {
+        padding: 20px;
+    }
+}
+
+// Mobile (iPhone)
 @media (max-width: 768px) {
     .main-content .content-wrapper {
-        padding: 16px;
+        padding: 16px 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .main-content .content-wrapper {
+        padding: 12px 8px;
     }
 }

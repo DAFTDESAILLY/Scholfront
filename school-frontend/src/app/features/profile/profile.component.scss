@@ -63,3 +63,147 @@
 mat-divider {
     margin: 0 8px;
 }
+
+// Tablet (iPad) - 1024px
+@media (max-width: 1024px) {
+    .profile-container {
+        padding: 32px 16px;
+    }
+
+    .profile-card {
+        max-width: 550px;
+
+        .profile-header-image mat-icon {
+            font-size: 36px;
+            width: 36px;
+            height: 36px;
+        }
+    }
+
+    .info-row {
+        padding: 14px 0;
+        gap: 14px;
+
+        .info-details {
+            .label {
+                font-size: 0.6875rem;
+            }
+
+            .value {
+                font-size: 0.9375rem;
+            }
+        }
+    }
+}
+
+// Mobile (iPhone) - 768px
+@media (max-width: 768px) {
+    .profile-container {
+        padding: 24px 12px;
+        min-height: auto;
+    }
+
+    .profile-card {
+        max-width: 100%;
+
+        mat-card-header {
+            margin-bottom: 16px;
+
+            ::ng-deep .mat-mdc-card-header-text {
+                mat-card-title {
+                    font-size: 1.25rem;
+                }
+
+                mat-card-subtitle {
+                    font-size: 0.875rem;
+                }
+            }
+        }
+
+        .profile-header-image {
+            height: 140px;
+
+            mat-icon {
+                font-size: 32px;
+                width: 32px;
+                height: 32px;
+            }
+        }
+    }
+
+    .info-row {
+        padding: 12px 0;
+        gap: 12px;
+
+        mat-icon {
+            font-size: 20px;
+            width: 20px;
+            height: 20px;
+        }
+
+        .info-details {
+            .label {
+                font-size: 0.6875rem;
+            }
+
+            .value {
+                font-size: 0.9375rem;
+            }
+        }
+    }
+
+    mat-divider {
+        margin: 0 4px;
+    }
+}
+
+// Small Mobile (iPhone SE) - 480px
+@media (max-width: 480px) {
+    .profile-container {
+        padding: 16px 8px;
+    }
+
+    .profile-card {
+        mat-card-header {
+            ::ng-deep .mat-mdc-card-header-text {
+                mat-card-title {
+                    font-size: 1.125rem;
+                }
+
+                mat-card-subtitle {
+                    font-size: 0.8125rem;
+                }
+            }
+        }
+
+        .profile-header-image {
+            height: 120px;
+
+            mat-icon {
+                font-size: 28px;
+                width: 28px;
+                height: 28px;
+            }
+        }
+    }
+
+    .info-row {
+        padding: 10px 0;
+
+        mat-icon {
+            font-size: 18px;
+            width: 18px;
+            height: 18px;
+        }
+
+        .info-details {
+            .label {
+                font-size: 0.625rem;
+            }
+
+            .value {
+                font-size: 0.875rem;
+            }
+        }
+    }
+}
