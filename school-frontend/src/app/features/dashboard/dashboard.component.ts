@@ -3,12 +3,9 @@ import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatListModule } from '@angular/material/list';
-import { MatGridListModule } from '@angular/material/grid-list';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
-import { DashboardService, DashboardStats, RecentActivity } from '../../core/services/dashboard.service';
-import { HelpIconComponent } from '../../shared/components/help-icon/help-icon.component';
+import { DashboardService, DashboardStats } from '../../core/services/dashboard.service';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
@@ -19,8 +16,6 @@ import { AuthService } from '../../core/services/auth.service';
     MatCardModule,
     MatIconModule,
     MatButtonModule,
-    MatListModule,
-    MatGridListModule,
     RouterLink
   ],
   templateUrl: './dashboard.component.html',
@@ -28,7 +23,6 @@ import { AuthService } from '../../core/services/auth.service';
 })
 export class DashboardComponent implements OnInit {
   stats: DashboardStats | null = null;
-  activities: RecentActivity[] = [];
   user = { name: '' };
   today = new Date();
 
@@ -79,14 +73,5 @@ export class DashboardComponent implements OnInit {
           };
         }
       });
-
-    this.dashboardService.getRecentActivity()
-      .pipe(
-        catchError(error => {
-          console.warn('No se pudo cargar la actividad reciente. Backend no disponible.');
-          return of([]);
-        })
-      )
-      .subscribe(data => this.activities = data);
   }
 }

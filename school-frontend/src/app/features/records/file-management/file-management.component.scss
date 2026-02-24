@@ -5,21 +5,34 @@
     padding: 24px;
     max-width: 1600px;
     margin: 0 auto;
+    animation: fadeIn 0.4s ease-out;
 
     @media (max-width: 768px) {
         padding: 16px;
     }
 }
 
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 .files-card {
-    border-radius: 16px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    @include glass-panel;
+    padding: 0;
     overflow: hidden;
 
     mat-card-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 24px;
-        color: white;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        padding: 24px 32px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.5);
 
         .header-content {
             display: flex;
@@ -35,15 +48,17 @@
         }
 
         mat-card-title {
-            color: white;
-            font-size: 24px;
-            font-weight: 600;
+            color: $text-primary;
+            font-size: 26px;
+            font-weight: 700;
             margin: 0;
+            letter-spacing: -0.5px;
         }
 
         mat-card-subtitle {
-            color: rgba(255, 255, 255, 0.9);
-            margin-top: 4px;
+            color: $text-secondary;
+            margin-top: 6px;
+            font-size: 15px;
         }
 
         .header-actions {
@@ -57,27 +72,64 @@
                     flex: 1;
                 }
             }
+
+            button {
+                @include glass-button;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+
+                &[color="primary"] {
+                    background: linear-gradient(135deg, rgba($primary-color, 0.9) 0%, rgba(darken($primary-color, 10%), 0.9) 100%);
+                    color: white;
+                    border: none;
+
+                    &:hover {
+                        transform: translateY(-2px);
+                        box-shadow: 0 6px 16px rgba($primary-color, 0.3);
+                    }
+                }
+
+                &[color="accent"] {
+                    background: rgba(255, 255, 255, 0.8);
+                    color: $primary-color;
+                    border: 1px solid rgba(102, 126, 234, 0.3);
+
+                    &:hover {
+                        background: white;
+                        transform: translateY(-2px);
+                        box-shadow: 0 6px 16px rgba(102, 126, 234, 0.15);
+                    }
+                }
+            }
         }
     }
 }
 
+mat-card-content {
+    padding: 32px !important;
+
+    @media (max-width: 768px) {
+        padding: 20px !important;
+    }
+}
+
 .upload-progress {
-    margin: 16px 0;
-    padding: 16px;
-    background: #f8f9fa;
-    border-radius: 12px;
-    border: 2px solid #e9ecef;
+    margin: 16px 0 24px 0;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.6);
+    border-radius: 16px;
+    border: 1px solid rgba(132, 148, 245, 0.2);
+    backdrop-filter: blur(10px);
 
     .progress-info {
         display: flex;
         align-items: center;
         gap: 12px;
         margin-bottom: 12px;
-        color: #495057;
-        font-weight: 500;
+        color: $text-primary;
+        font-weight: 600;
 
         .uploading-icon {
-            color: #667eea;
+            color: $primary-color;
             animation: pulse 1.5s ease-in-out infinite;
         }
     }
@@ -89,9 +141,12 @@
 }
 
 @keyframes pulse {
-    0%, 100% {
+
+    0%,
+    100% {
         opacity: 1;
     }
+
     50% {
         opacity: 0.5;
     }
@@ -101,31 +156,78 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    margin-bottom: 24px;
-    padding: 16px;
-    background: #f8f9fa;
-    border-radius: 12px;
+    margin-bottom: 32px;
+    padding: 12px 24px;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 100px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+    backdrop-filter: blur(10px);
 
     @media (max-width: 768px) {
         flex-direction: column;
         align-items: stretch;
+        border-radius: 16px;
+        padding: 16px;
     }
 
     .search-field {
         flex: 1;
         margin: 0;
+
+        ::ng-deep .mat-mdc-text-field-wrapper {
+            background: transparent !important;
+            padding: 0 !important;
+            border: none !important;
+
+            .mat-mdc-form-field-flex {
+                padding: 0;
+            }
+
+            .mdc-notched-outline {
+                display: none !important;
+            }
+
+            input {
+                color: $text-primary;
+                font-size: 15px;
+                padding-left: 8px !important;
+
+                &::placeholder {
+                    color: $text-secondary;
+                }
+            }
+
+            mat-icon {
+                color: $text-secondary;
+            }
+        }
+
+        ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+            display: none;
+        }
     }
 
     .file-stats {
         display: flex;
         align-items: center;
         gap: 8px;
-        color: #6c757d;
-        font-weight: 500;
+        color: $text-secondary;
+        font-weight: 600;
+        font-size: 14px;
         white-space: nowrap;
+        padding-left: 16px;
+        border-left: 1px solid rgba(0, 0, 0, 0.08);
+
+        @media (max-width: 768px) {
+            border-left: none;
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+            padding-left: 0;
+            padding-top: 12px;
+        }
 
         mat-icon {
-            color: #667eea;
+            color: $primary-light;
         }
     }
 }
@@ -139,50 +241,66 @@
     gap: 16px;
 
     p {
-        color: #6c757d;
+        color: $text-secondary;
         margin: 0;
+        font-weight: 500;
     }
 }
 
 .table-container {
     overflow-x: auto;
-    border-radius: 12px;
-    border: 1px solid #e9ecef;
+    background: transparent;
 
     @media (max-width: 768px) {
-        margin: 0 -16px;
-        border-radius: 0;
-        border-left: none;
-        border-right: none;
+        margin: 0 -20px;
     }
 }
 
 .files-table {
     width: 100%;
-    background: white;
+    background: transparent;
+    border-spacing: 0 8px;
+    border-collapse: separate;
 
     th {
-        background: #f8f9fa;
-        color: #495057;
+        background: transparent;
+        color: $text-secondary;
         font-weight: 600;
         font-size: 13px;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        padding: 16px;
-        border-bottom: 2px solid #e9ecef;
+        padding: 12px 24px;
+        border-bottom: none;
+        text-align: left;
     }
 
     td {
-        padding: 16px;
-        border-bottom: 1px solid #f1f3f5;
-        color: #495057;
+        padding: 16px 24px;
+        border-bottom: none;
+        color: $text-primary;
+        background: rgba(255, 255, 255, 0.5);
+        backdrop-filter: blur(10px);
+
+        &:first-child {
+            border-top-left-radius: 12px;
+            border-bottom-left-radius: 12px;
+        }
+
+        &:last-child {
+            border-top-right-radius: 12px;
+            border-bottom-right-radius: 12px;
+        }
     }
 
     .table-row {
-        transition: background-color 0.2s ease;
+        transition: all 0.3s ease;
 
         &:hover {
-            background-color: #f8f9fa;
+            td {
+                background: rgba(255, 255, 255, 0.9);
+                transform: scale(1.001);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+            }
         }
     }
 
@@ -190,41 +308,48 @@
         font-size: 28px;
         width: 28px;
         height: 28px;
-        color: #667eea;
+        color: #A5B4FC; // Default Pastel Blue
 
         &.pdf {
-            color: #f44336;
+            color: #FCA5A5; // Pastel Red
         }
 
-        &.doc, &.docx {
-            color: #2196f3;
+        &.doc,
+        &.docx {
+            color: #93C5FD; // Pastel Light Blue
         }
 
-        &.xls, &.xlsx {
-            color: #4caf50;
+        &.xls,
+        &.xlsx {
+            color: #86EFAC; // Pastel Green
         }
 
-        &.image, &.jpg, &.jpeg, &.png {
-            color: #ff9800;
+        &.image,
+        &.jpg,
+        &.jpeg,
+        &.png {
+            color: #FDBA74; // Pastel Orange
         }
 
-        &.zip, &.rar {
-            color: #9c27b0;
+        &.zip,
+        &.rar {
+            color: #D8B4FE; // Pastel Purple
         }
     }
 
     .name-cell {
         max-width: 300px;
+        width: 35%;
 
         .file-name-container {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 12px;
         }
 
         .file-name {
-            font-weight: 500;
-            color: #212529;
+            font-weight: 600;
+            color: $text-primary;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -234,36 +359,38 @@
     .type-chip {
         display: inline-block;
         font-size: 11px;
-        padding: 6px 12px;
+        padding: 6px 14px;
         height: auto;
         min-height: 24px;
-        line-height: 1;
-        font-weight: 600;
+        line-height: 1.2;
+        font-weight: 700;
         text-transform: uppercase;
-        background: #e8eaf6;
-        color: #3f51b5;
-        border-radius: 12px;
-        border: 1px solid #c5cae9;
+        background: rgba(165, 180, 252, 0.15); // Pastel Blue tint
+        color: #6366F1; // Deep Indigo
+        border-radius: 100px;
+        border: 1px solid rgba(165, 180, 252, 0.3);
     }
 
     .size-cell {
-        color: #6c757d;
-        font-size: 13px;
+        color: $text-secondary;
+        font-size: 14px;
+        font-weight: 500;
     }
 
     .date-cell {
         .date-info {
             display: flex;
             align-items: center;
-            gap: 6px;
-            color: #6c757d;
-            font-size: 13px;
+            gap: 8px;
+            color: $text-secondary;
+            font-size: 14px;
+            font-weight: 500;
 
             .small-icon {
-                font-size: 16px;
-                width: 16px;
-                height: 16px;
-                color: #adb5bd;
+                font-size: 18px;
+                width: 18px;
+                height: 18px;
+                color: $primary-light;
             }
         }
     }
@@ -271,22 +398,34 @@
     .user-info {
         display: flex;
         align-items: center;
-        gap: 6px;
-        color: #6c757d;
-        font-size: 13px;
+        gap: 8px;
+        color: $text-secondary;
+        font-size: 14px;
+        font-weight: 500;
 
         .small-icon {
-            font-size: 16px;
-            width: 16px;
-            height: 16px;
-            color: #adb5bd;
+            font-size: 18px;
+            width: 18px;
+            height: 18px;
+            color: $primary-light;
         }
     }
 
     .action-buttons {
         display: flex;
-        gap: 4px;
+        gap: 8px;
         justify-content: flex-end;
+        align-items: center;
+
+        button {
+            color: $text-secondary;
+            transition: all 0.2s;
+
+            &:hover {
+                color: $primary-color;
+                background: rgba($primary-light, 0.1);
+            }
+        }
     }
 }
 
@@ -297,51 +436,61 @@
     flex-direction: column;
     align-items: center;
     gap: 16px;
+    background: rgba(255, 255, 255, 0.4);
+    border-radius: 16px;
+    border: 2px dashed rgba(165, 180, 252, 0.3);
 
     mat-icon {
-        font-size: 100px;
-        width: 100px;
-        height: 100px;
-        color: #dee2e6;
+        font-size: 80px;
+        width: 80px;
+        height: 80px;
+        color: rgba(165, 180, 252, 0.5);
     }
 
     h3 {
-        color: #495057;
+        color: $text-primary;
         margin: 0;
-        font-size: 24px;
-        font-weight: 600;
+        font-size: 22px;
+        font-weight: 700;
     }
 
     p {
-        color: #6c757d;
+        color: $text-secondary;
         margin: 0;
         max-width: 400px;
         line-height: 1.6;
     }
 
     button {
-        margin-top: 8px;
+        margin-top: 12px;
+        background: $primary-color;
+        color: white;
+        border-radius: 100px;
+        padding: 0 24px;
     }
 }
 
 .no-files-with-folders {
-    padding: 20px;
+    padding: 32px 20px;
     text-align: center;
 
     .info-message {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 12px 24px;
-        background: #E3F2FD;
-        border-radius: 8px;
-        color: #1976D2;
-        font-size: 14px;
+        gap: 12px;
+        padding: 16px 28px;
+        background: rgba(219, 234, 254, 0.5); // Pastel Blue 100
+        border-radius: 100px;
+        color: #1D4ED8; // Deep Blue
+        font-size: 15px;
+        font-weight: 500;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(219, 234, 254, 0.8);
 
         mat-icon {
-            font-size: 20px;
-            width: 20px;
-            height: 20px;
+            font-size: 22px;
+            width: 22px;
+            height: 22px;
         }
     }
 }
@@ -355,47 +504,53 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 12px 16px;
-    background: #f5f5f5;
-    border-radius: 8px;
-    margin-bottom: 20px;
+    padding: 14px 20px;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 100px;
+    margin-bottom: 24px;
     flex-wrap: wrap;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
 
-    mat-icon {
-        color: #667eea;
-        font-size: 20px;
-        width: 20px;
-        height: 20px;
+    >mat-icon {
+        color: $primary-color;
+        font-size: 22px;
+        width: 22px;
+        height: 22px;
     }
 
     span {
         display: flex;
         align-items: center;
-        gap: 4px;
+        gap: 6px;
     }
 
     button {
-        font-size: 14px;
-        color: #667eea;
+        font-size: 15px;
+        font-weight: 600;
+        color: $text-secondary;
         min-width: auto;
-        padding: 4px 8px;
+        padding: 6px 14px;
+        border-radius: 100px;
+        transition: all 0.2s;
 
-        &:disabled {
-            color: #333;
-            font-weight: 600;
+        &:hover:not(:disabled) {
+            background: rgba(165, 180, 252, 0.15);
+            color: $primary-color;
         }
 
-        &.current-folder {
-            background: rgba(102, 126, 234, 0.1);
-            border-radius: 4px;
+        &:disabled {
+            color: $primary-color;
+            background: rgba(165, 180, 252, 0.15);
         }
     }
 
     .separator {
-        color: #999;
-        font-size: 18px;
-        width: 18px;
-        height: 18px;
+        color: rgba(165, 180, 252, 0.6);
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
     }
 }
 
@@ -403,56 +558,76 @@
 .new-folder-section {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 16px;
-    background: #f8f9fa;
-    border-radius: 8px;
-    margin-bottom: 20px;
+    gap: 16px;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 16px;
+    margin-bottom: 28px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+    animation: fadeIn 0.3s;
 
     .folder-name-field {
         flex: 1;
         margin: 0;
+
+        ::ng-deep .mat-mdc-text-field-wrapper {
+            background: rgba(255, 255, 255, 0.5) !important;
+            border-radius: 12px;
+        }
+
+        ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+            display: none;
+        }
     }
 
     button {
-        height: 42px;
+        height: 48px;
+        border-radius: 12px;
+        font-weight: 600;
+
+        &[color="primary"] {
+            background: $primary-color;
+        }
     }
 }
 
 // === CARPETAS ===
 .folders-section {
-    margin-bottom: 24px;
+    margin-bottom: 40px;
 
     .section-title {
         display: flex;
         align-items: center;
-        gap: 8px;
-        font-size: 18px;
-        font-weight: 600;
-        color: #333;
-        margin: 0 0 16px 0;
+        gap: 12px;
+        font-size: 20px;
+        font-weight: 700;
+        color: $text-primary;
+        margin: 0 0 20px 0;
+        padding-left: 8px;
 
         mat-icon {
-            color: #FFC107;
-            font-size: 24px;
-            width: 24px;
-            height: 24px;
+            color: #A5B4FC; // Pastel Indigo Folder Icon globally
+            font-size: 28px;
+            width: 28px;
+            height: 28px;
         }
     }
 
     mat-divider {
-        margin-top: 20px;
+        margin-top: 32px;
+        border-color: rgba(0, 0, 0, 0.04);
     }
 }
 
 .folders-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 16px;
-    margin-bottom: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
 
     @media (max-width: 768px) {
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     }
 }
 
@@ -460,73 +635,90 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    padding: 20px;
-    background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%);
-    border-radius: 12px;
+    align-items: flex-start;
+    padding: 24px;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 16px;
     cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 
     &:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 6px 16px rgba(255, 193, 7, 0.3);
+        transform: translateY(-6px);
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 12px 24px rgba(165, 180, 252, 0.15), inset 0 1px 0 rgba(255, 255, 255, 1);
 
         .folder-icon mat-icon {
-            transform: scale(1.1);
+            transform: scale(1.05) rotate(-2deg);
+        }
+
+        .folder-menu-btn {
+            opacity: 1;
         }
     }
 
     .folder-icon {
-        margin-bottom: 12px;
+        margin-bottom: 20px;
 
         mat-icon {
-            font-size: 48px;
-            width: 48px;
-            height: 48px;
-            color: #FFC107;
-            transition: transform 0.3s ease;
+            font-size: 56px;
+            width: 56px;
+            height: 56px;
+            color: #C4B5FD; // Beautiful Pastel Purple
+            transition: all 0.3s ease;
+            filter: drop-shadow(0 4px 6px rgba(196, 181, 253, 0.4));
+        }
+
+        ::ng-deep .mat-badge-content {
+            background: #A78BFA;
+            color: white;
+            font-weight: 700;
         }
     }
 
     .folder-info {
         display: flex;
         flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        text-align: center;
+        align-items: flex-start;
+        gap: 6px;
         width: 100%;
 
         .folder-name {
-            font-weight: 600;
-            color: #333;
-            font-size: 14px;
+            font-weight: 700;
+            color: $text-primary;
+            font-size: 16px;
+            line-height: 1.3;
             word-break: break-word;
         }
 
         .folder-count {
-            font-size: 12px;
-            color: #666;
+            font-size: 13px;
+            color: $text-secondary;
+            font-weight: 500;
         }
     }
 
     .folder-menu-btn {
         position: absolute;
-        top: 4px;
-        right: 4px;
-        width: 32px;
-        height: 32px;
+        top: 12px;
+        right: 12px;
+        width: 36px;
+        height: 36px;
         opacity: 0;
-        transition: opacity 0.2s ease;
+        transition: opacity 0.2s ease, background 0.2s;
+        color: $text-secondary;
+
+        &:hover {
+            color: $warn-color;
+            background: rgba($warn-color, 0.1);
+        }
 
         mat-icon {
             font-size: 20px;
             width: 20px;
             height: 20px;
         }
-    }
-
-    &:hover .folder-menu-btn {
-        opacity: 1;
     }
 }

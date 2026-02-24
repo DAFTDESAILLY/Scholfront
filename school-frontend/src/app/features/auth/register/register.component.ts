@@ -67,4 +67,55 @@ export class RegisterComponent {
             });
         }
     }
+
+    /**
+     * Calcula la fortaleza de la contraseña basada en:
+     * - Longitud mínima de 8 caracteres
+     * - Contiene mayúsculas
+     * - Contiene minúsculas
+     * - Contiene números
+     * - Contiene caracteres especiales
+     */
+    getPasswordStrength(): 'weak' | 'medium' | 'strong' {
+        const password = this.registerForm.get('password')?.value || '';
+        
+        if (!password || password.length === 0) {
+            return 'weak';
+        }
+
+        let strength = 0;
+
+        // Longitud adecuada (8+ caracteres)
+        if (password.length >= 8) strength++;
+        
+        // Contiene mayúsculas
+        if (/[A-Z]/.test(password)) strength++;
+        
+        // Contiene minúsculas
+        if (/[a-z]/.test(password)) strength++;
+        
+        // Contiene números
+        if (/[0-9]/.test(password)) strength++;
+        
+        // Contiene caracteres especiales
+        if (/[^A-Za-z0-9]/.test(password)) strength++;
+
+        // Clasificar fortaleza
+        if (strength <= 2) return 'weak';
+        if (strength <= 3) return 'medium';
+        return 'strong';
+    }
+
+    /**
+     * Retorna la etiqueta de fortaleza de contraseña en español
+     */
+    getPasswordStrengthLabel(): string {
+        const strength = this.getPasswordStrength();
+        const labels: Record<'weak' | 'medium' | 'strong', string> = {
+            weak: 'Débil',
+            medium: 'Media',
+            strong: 'Fuerte'
+        };
+        return labels[strength];
+    }
 }

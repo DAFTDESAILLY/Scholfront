@@ -114,7 +114,7 @@ export class StudentRecordsComponent implements OnInit {
             this.isLoading = true;
             this.recordsService.getByStudent(this.studentId).subscribe({
                 next: (data) => {
-                    this.records = data.sort((a, b) => 
+                    this.records = data.sort((a, b) =>
                         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
                     );
                     this.filteredRecords = [...this.records];
@@ -145,6 +145,7 @@ export class StudentRecordsComponent implements OnInit {
                 ...this.recordForm.value
             };
 
+            // Usar el método estándar que funciona
             this.recordsService.create(newRecord).subscribe({
                 next: (record) => {
                     this.notificationService.success('Registro creado exitosamente');

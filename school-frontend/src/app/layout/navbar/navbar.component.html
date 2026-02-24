@@ -14,8 +14,70 @@
 
         <!-- Búsqueda global (para maestras) -->
         <div class="navbar-search">
-            <mat-icon>search</mat-icon>
-            <input type="text" placeholder="Buscar alumno, materia, grupo..." (input)="onSearch($event)">
+            <div class="search-inner">
+                <mat-icon>search</mat-icon>
+                <input type="text" placeholder="Buscar alumno, materia, grupo..." 
+                    (input)="onSearch($event)"
+                    (focus)="onSearchFocus($event)" 
+                    (blur)="onSearchBlur()">
+            </div>
+
+            <!-- Dropdown de Resultados -->
+            <div class="search-dropdown" *ngIf="showResults && (searchResults$ | async) as results"
+                (mousedown)="$event.preventDefault()">
+
+                <div class="search-loading" *ngIf="isSearching">
+                    <mat-spinner diameter="20"></mat-spinner>
+                    <span>Buscando...</span>
+                </div>
+
+                <div class="search-results-container" *ngIf="!isSearching">
+
+                    <!-- Alumnos -->
+                    <div class="search-section" *ngIf="results.students.length > 0">
+                        <span class="section-title">Alumnos</span>
+                        <a class="search-item" *ngFor="let s of results.students" [routerLink]="['/students', s.id]"
+                            (click)="closeSearch()">
+                            <mat-icon class="text-primary">person</mat-icon>
+                            <div class="item-details">
+                                <span class="item-name">{{ s.fullName }}</span>
+                                <span class="item-sub">{{ s.enrollmentId || 'Sin matrícula' }}</span>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Grupos -->
+                    <div class="search-section" *ngIf="results.groups.length > 0">
+                        <span class="section-title">Grupos</span>
+                        <a class="search-item" *ngFor="let g of results.groups" [routerLink]="['/groups', g.id]"
+                            (click)="closeSearch()">
+                            <mat-icon class="text-mint">groups</mat-icon>
+                            <div class="item-details">
+                                <span class="item-name">{{ g.name }}</span>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Materias -->
+                    <div class="search-section" *ngIf="results.subjects.length > 0">
+                        <span class="section-title">Materias</span>
+                        <a class="search-item" *ngFor="let subj of results.subjects"
+                            [routerLink]="['/subjects', subj.id]" (click)="closeSearch()">
+                            <mat-icon class="text-warning">menu_book</mat-icon>
+                            <div class="item-details">
+                                <span class="item-name">{{ subj.name }}</span>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Sin Resultados -->
+                    <div class="no-results"
+                        *ngIf="results.students.length === 0 && results.groups.length === 0 && results.subjects.length === 0">
+                        <mat-icon>search_off</mat-icon>
+                        <p>No hay resultados</p>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Acciones rápidas -->

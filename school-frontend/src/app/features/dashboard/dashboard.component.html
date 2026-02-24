@@ -9,9 +9,6 @@
                 Hoy es {{ today | date:'EEEE, d \'de\' MMMM':undefined:'es' | titlecase }}
             </p>
         </div>
-        <!-- <div class="hero-actions">
-      <button mat-raised-button color="primary" class="btn-hero">Nuevo Alumno</button>
-    </div> -->
     </div>
 
     <!-- Stats Grid -->
@@ -62,50 +59,129 @@
     </div>
 
     <div class="dashboard-content-grid">
-        <!-- Recent Activity -->
-        <div class="card-v2">
+        <!-- Quick Actions -->
+        <div class="card-v2 quick-actions-card">
             <div class="card-header">
-                <h2 class="card-title">Actividad Reciente</h2>
-                <button mat-button color="primary">Ver todo</button>
+                <h2 class="card-title">
+                    <mat-icon class="title-icon">bolt</mat-icon>
+                    Acciones Rápidas
+                </h2>
             </div>
-            <div class="activity-list">
-                <div class="activity-item" *ngFor="let activity of activities">
-                    <div class="activity-icon" [ngClass]="activity.type">
-                        <mat-icon>{{ activity.type === 'info' ? 'info' : (activity.type === 'success' ? 'check_circle' :
-                            'warning') }}</mat-icon>
+            <div class="quick-actions-grid">
+                <button mat-flat-button class="action-btn primary-action" routerLink="/students">
+                    <div class="action-icon-wrapper">
+                        <mat-icon>people</mat-icon>
                     </div>
-                    <div class="activity-info">
-                        <div class="activity-text">{{ activity.description }}</div>
-                        <div class="activity-time">{{ activity.date | date:'shortTime' }}</div>
+                    <div class="action-content">
+                        <span class="action-title">Gestionar Alumnos</span>
+                        <span class="action-subtitle">Ver, agregar y editar</span>
                     </div>
-                </div>
-                <div class="empty-state" *ngIf="activities.length === 0">
-                    No hay actividad reciente.
-                </div>
+                </button>
+
+                <button mat-flat-button class="action-btn accent-action" routerLink="/evaluations/attendance">
+                    <div class="action-icon-wrapper">
+                        <mat-icon>event_available</mat-icon>
+                    </div>
+                    <div class="action-content">
+                        <span class="action-title">Asistencia</span>
+                        <span class="action-subtitle">Pasar lista</span>
+                    </div>
+                </button>
+
+                <button mat-flat-button class="action-btn success-action" routerLink="/evaluations">
+                    <div class="action-icon-wrapper">
+                        <mat-icon>grade</mat-icon>
+                    </div>
+                    <div class="action-content">
+                        <span class="action-title">Evaluaciones</span>
+                        <span class="action-subtitle">Calificar tareas</span>
+                    </div>
+                </button>
+
+                <button mat-flat-button class="action-btn warning-action" routerLink="/evaluations/grading">
+                    <div class="action-icon-wrapper">
+                        <mat-icon>assessment</mat-icon>
+                    </div>
+                    <div class="action-content">
+                        <span class="action-title">Calificaciones</span>
+                        <span class="action-subtitle">Ver promedios</span>
+                    </div>
+                </button>
+
+                <button mat-flat-button class="action-btn info-action" routerLink="/records">
+                    <div class="action-icon-wrapper">
+                        <mat-icon>folder</mat-icon>
+                    </div>
+                    <div class="action-content">
+                        <span class="action-title">Archivos</span>
+                        <span class="action-subtitle">Gestionar documentos</span>
+                    </div>
+                </button>
+
+                <button mat-flat-button class="action-btn purple-action" routerLink="/groups">
+                    <div class="action-icon-wrapper">
+                        <mat-icon>class</mat-icon>
+                    </div>
+                    <div class="action-content">
+                        <span class="action-title">Grupos</span>
+                        <span class="action-subtitle">Administrar clases</span>
+                    </div>
+                </button>
             </div>
         </div>
 
-        <!-- Quick Actions -->
-        <div class="card-v2">
+        <!-- Stats Summary Card -->
+        <div class="card-v2 summary-card" *ngIf="stats">
             <div class="card-header">
-                <h2 class="card-title">Acciones Rápidas</h2>
+                <h2 class="card-title">
+                    <mat-icon class="title-icon">insights</mat-icon>
+                    Resumen del Sistema
+                </h2>
             </div>
-            <div class="quick-actions-grid">
-                <button mat-stroked-button class="action-btn" routerLink="/students/new">
-                    <mat-icon>person_add</mat-icon>
-                    <span>Registrar Alumno</span>
-                </button>
-                <button mat-stroked-button class="action-btn" routerLink="/evaluations/attendance">
-                    <mat-icon>event_available</mat-icon>
-                    <span>Pasar Asistencia</span>
-                </button>
-                <button mat-stroked-button class="action-btn" routerLink="/evaluations/grading">
-                    <mat-icon>grade</mat-icon>
-                    <span>Calificar</span>
-                </button>
-                <button mat-stroked-button class="action-btn" routerLink="/reports">
-                    <mat-icon>bar_chart</mat-icon>
-                    <span>Ver Reportes</span>
+            <div class="summary-content">
+                <div class="summary-item">
+                    <div class="summary-icon primary">
+                        <mat-icon>school</mat-icon>
+                    </div>
+                    <div class="summary-info">
+                        <div class="summary-value">{{ stats.totalStudents }}</div>
+                        <div class="summary-label">Alumnos registrados</div>
+                    </div>
+                </div>
+
+                <div class="summary-item">
+                    <div class="summary-icon mint">
+                        <mat-icon>group_work</mat-icon>
+                    </div>
+                    <div class="summary-info">
+                        <div class="summary-value">{{ stats.totalGroups }}</div>
+                        <div class="summary-label">Grupos activos</div>
+                    </div>
+                </div>
+
+                <div class="summary-item">
+                    <div class="summary-icon warning">
+                        <mat-icon>menu_book</mat-icon>
+                    </div>
+                    <div class="summary-info">
+                        <div class="summary-value">{{ stats.totalSubjects }}</div>
+                        <div class="summary-label">Materias impartidas</div>
+                    </div>
+                </div>
+
+                <div class="summary-divider"></div>
+
+                <div class="summary-highlight">
+                    <mat-icon class="highlight-icon">event_note</mat-icon>
+                    <div class="highlight-content">
+                        <div class="highlight-value">{{ today | date:'MMMM yyyy':undefined:'es' | titlecase }}</div>
+                        <div class="highlight-label">Periodo actual</div>
+                    </div>
+                </div>
+
+                <button mat-stroked-button color="primary" class="view-all-btn" routerLink="/periods">
+                    <mat-icon>calendar_today</mat-icon>
+                    Ver periodos académicos
                 </button>
             </div>
         </div>

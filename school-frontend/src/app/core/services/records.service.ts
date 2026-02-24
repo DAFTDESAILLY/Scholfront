@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StudentRecord, CreateStudentRecord } from '../models/student-record.model';
 
@@ -25,7 +25,21 @@ export class StudentRecordsService {
         return this.http.post<StudentRecord>(this.apiUrl, record);
     }
 
+    createWithDocument(record: CreateStudentRecord, studentName: string): Observable<StudentRecord> {
+        return this.http.post<StudentRecord>(`${this.apiUrl}/with-document`, {
+            ...record,
+            studentName
+        });
+    }
+
     delete(id: number): Observable<void> {
         return this.http.delete<void>(`${this.apiUrl}/${id}`);
     }
+
+    generateDocument(recordId: number): Observable<Blob> {
+        return this.http.get(`${this.apiUrl}/${recordId}/document`, {
+            responseType: 'blob'
+        });
+    }
 }
+

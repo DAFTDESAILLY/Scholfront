@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, forkJoin } from 'rxjs';
+import { Observable, forkJoin, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { Student } from '../models/student.model';
@@ -102,6 +102,20 @@ export class StudentsService {
     }
 
     search(query: string): Observable<Student[]> {
-        return this.http.get<Student[]>(`${this.apiUrl}/search?q=${query}`);
+        if (!query || query.trim() === '') {
+            return of([]);
+        }
+
+        const lowerQuery = query.toLowerCase().trim();
+        return this.getAll().pipe(
+            map(students => students.filter(s => {
+                const fullNameMatch = s.fullName && s.fullName.toLowerCase().includes(lowerQuery);
+                const firstLastMatch = (s as any).firstName && ((s as any).firstName.toLowerCase().includes(lowerQuery) || (s as any).lastName?.toLowerCase().includes(lowerQuery));
+                const studentIdMatch = s.id && s.id.toString().toLowerCase().includes(lowerQuery);
+                const enrollMatch = s.enrollmentId && s.enrollmentId.toString().toLowerCase().includes(lowerQuery);
+
+                return fullNameMatch || firstLastMatch || studentIdMatch || enrollMatch;
+            }))
+        );
     }
 }

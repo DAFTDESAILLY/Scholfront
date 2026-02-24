@@ -5,6 +5,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { FormsModule } from '@angular/forms';
 import { AttendanceService } from '../../../core/services/attendance.service';
 import { SubjectsService } from '../../../core/services/subjects.service';
 import { Attendance } from '../../../core/models/attendance.model';
@@ -24,7 +25,8 @@ interface AttendanceWithSubject extends Attendance {
     MatTableModule,
     MatIconModule,
     MatChipsModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    FormsModule
   ],
   template: `
     <div class="attendance-container">
@@ -71,11 +73,34 @@ interface AttendanceWithSubject extends Attendance {
         </mat-card>
       </div>
 
+      <!-- Filtros KISS -->
+      <div class="metrics-filters" *ngIf="!loading && attendances.length > 0">
+        <div class="filter-group">
+          <mat-icon class="filter-icon">filter_list</mat-icon>
+          <select class="kiss-select" [(ngModel)]="selectedSubject" (change)="filterData()">
+            <option value="">Todas las materias</option>
+            <option *ngFor="let subject of uniqueSubjects" [value]="subject">{{ subject }}</option>
+          </select>
+          
+          <select class="kiss-select" [(ngModel)]="selectedStatus" (change)="filterData()">
+            <option value="">General (Todos los estados)</option>
+            <option value="absent">Faltas en general</option>
+            <option value="late">Retardos en general</option>
+            <option value="present">Asistencias completas</option>
+            <option value="excused">Solo justificadas</option>
+          </select>
+          
+          <button class="kiss-btn-clear" *ngIf="selectedSubject || selectedStatus" (click)="clearFilters()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </div>
+
       <!-- Tabla de asistencias -->
-      <mat-card class="table-card" *ngIf="!loading && attendances.length > 0">
+      <mat-card class="table-card" *ngIf="!loading && filteredAttendances.length > 0">
         <mat-card-content>
           <div class="table-container">
-            <table mat-table [dataSource]="attendances" class="attendance-table">
+            <table mat-table [dataSource]="filteredAttendances" class="attendance-table">
               <!-- Columna de Materia -->
               <ng-container matColumnDef="subject">
                 <th mat-header-cell *matHeaderCellDef>Materia</th>
@@ -130,11 +155,18 @@ interface AttendanceWithSubject extends Attendance {
         <p>Cargando asistencias...</p>
       </div>
 
-      <!-- Sin datos -->
+      <!-- Sin datos (Global) -->
       <div class="no-data" *ngIf="!loading && attendances.length === 0">
         <mat-icon>event_busy</mat-icon>
         <p>No hay registros de asistencia</p>
         <span class="sub-text">Este estudiante aún no tiene asistencias registradas</span>
+      </div>
+      
+      <!-- Sin datos (Filtro) -->
+      <div class="no-data" *ngIf="!loading && attendances.length > 0 && filteredAttendances.length === 0">
+        <mat-icon>search_off</mat-icon>
+        <p>No se encontraron asistencias</p>
+        <span class="sub-text">Intenta ajustar o limpiar los filtros seleccionados</span>
       </div>
     </div>
   `,
@@ -148,6 +180,87 @@ interface AttendanceWithSubject extends Attendance {
       background: white !important;
       border-radius: 12px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* FILTROS KISS */
+    .metrics-filters {
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: white;
+      padding: 10px 16px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--neutral-100);
+      flex-wrap: wrap;
+    }
+
+    .filter-icon {
+      color: var(--primary-color);
+      font-size: 22px;
+      width: 22px;
+      height: 22px;
+    }
+
+    .kiss-select {
+      border: 1px solid var(--neutral-200);
+      outline: none;
+      background: var(--neutral-50);
+      border-radius: 8px;
+      padding: 8px 36px 8px 16px;
+      font-size: 0.9rem;
+      color: var(--neutral-800);
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a5568' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 14px;
+
+      &:hover {
+        background-color: var(--neutral-100);
+        border-color: var(--neutral-300);
+      }
+      
+      &:focus {
+        border-color: var(--primary-light);
+        box-shadow: 0 0 0 3px rgba(236, 188, 188, 0.2);
+      }
+    }
+    
+    .kiss-btn-clear {
+      background: transparent;
+      border: none;
+      color: var(--neutral-400);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      border-radius: 50%;
+      transition: all 0.2s;
+      
+      mat-icon {
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+      }
+      
+      &:hover {
+        color: var(--color-danger);
+        background: rgba(245, 101, 101, 0.1);
+      }
     }
 
     .summary-cards {
@@ -402,6 +515,12 @@ export class StudentAttendanceComponent implements OnInit {
   @Input() studentId!: number;
 
   attendances: AttendanceWithSubject[] = [];
+  filteredAttendances: AttendanceWithSubject[] = [];
+
+  uniqueSubjects: string[] = [];
+  selectedSubject: string = '';
+  selectedStatus: string = '';
+
   loading = true;
   displayedColumns = ['subject', 'date', 'status', 'notes'];
 
@@ -414,11 +533,11 @@ export class StudentAttendanceComponent implements OnInit {
     console.log('🚀 StudentAttendanceComponent initialized');
     console.log('   studentId recibido:', this.studentId);
     console.log('   tipo de studentId:', typeof this.studentId);
-    
+
     if (!this.studentId) {
       console.error('❌ ADVERTENCIA: studentId no está definido en ngOnInit');
     }
-    
+
     this.loadAttendance();
   }
 
@@ -436,7 +555,7 @@ export class StudentAttendanceComponent implements OnInit {
     this.subjectsService.getAll().subscribe({
       next: (subjects) => {
         console.log('📚 Asignaturas cargadas:', subjects?.length);
-        
+
         if (!subjects || subjects.length === 0) {
           console.warn('⚠️ No se encontraron asignaturas.');
           this.attendances = [];
@@ -452,18 +571,18 @@ export class StudentAttendanceComponent implements OnInit {
         forkJoin(attendanceRequests).subscribe({
           next: (results) => {
             console.log('✅ Respuestas recibidas:', results.length, 'grupos');
-            
+
             results.forEach((attendanceList, index) => {
               const subject = subjects[index];
               console.log(`\n📊 Procesando materia[${index}]: ${subject.name} (ID: ${subject.id})`);
-              
+
               if (!attendanceList || !Array.isArray(attendanceList)) {
                 console.log(`   Sin registros o formato inválido`);
                 return;
               }
 
               console.log(`   Total registros recibidos: ${attendanceList.length}`);
-              
+
               attendanceList.forEach((attendance: any, idx: number) => {
                 if (!attendance) {
                   console.warn(`   ⚠️ Registro ${idx} es null/undefined`);
@@ -472,40 +591,40 @@ export class StudentAttendanceComponent implements OnInit {
 
                 console.log(`\n   📋 Registro #${idx}:`, JSON.stringify(attendance, null, 2));
                 console.log(`   📋 Campos disponibles:`, Object.keys(attendance));
-                
+
                 // Obtener el studentId del registro de todas las formas posibles
-                const recordStudentId = attendance.studentId || 
-                                       attendance.student_id || 
-                                       attendance.StudentId ||
-                                       (attendance.student && attendance.student.id) ||
-                                       (attendance.studentAssignment && attendance.studentAssignment.studentId) ||
-                                       (attendance.studentAssignment && attendance.studentAssignment.student && attendance.studentAssignment.student.id);
-                
+                const recordStudentId = attendance.studentId ||
+                  attendance.student_id ||
+                  attendance.StudentId ||
+                  (attendance.student && attendance.student.id) ||
+                  (attendance.studentAssignment && attendance.studentAssignment.studentId) ||
+                  (attendance.studentAssignment && attendance.studentAssignment.student && attendance.studentAssignment.student.id);
+
                 console.log(`   🔍 recordStudentId encontrado: "${recordStudentId}" (tipo: ${typeof recordStudentId})`);
                 console.log(`   🔍 this.studentId esperado: "${this.studentId}" (tipo: ${typeof this.studentId})`);
-                
+
                 // Convertir ambos a número para comparar
                 const recordIdNum = recordStudentId ? Number(recordStudentId) : null;
                 const expectedIdNum = Number(this.studentId);
-                
+
                 console.log(`   🔍 Comparación numérica: ${recordIdNum} === ${expectedIdNum} = ${recordIdNum === expectedIdNum}`);
-                
+
                 // VERIFICAR que sea del estudiante correcto
                 if (recordIdNum !== expectedIdNum) {
                   console.log(`   ❌ FILTRADO: No coincide el studentId (esperado: ${expectedIdNum}, recibido: ${recordIdNum})`);
                   return;
                 }
-                
+
                 console.log(`   ✅ Match de studentId confirmado`);
-                
+
                 // Obtener la fecha
                 const dateValue = attendance.date || attendance.attendanceDate;
-                
+
                 if (!dateValue) {
                   console.warn(`   ⚠️ Registro sin fecha, ignorado`);
                   return;
                 }
-                
+
                 // Crear el registro de asistencia
                 const attendanceRecord: AttendanceWithSubject = {
                   id: attendance.id,
@@ -518,20 +637,25 @@ export class StudentAttendanceComponent implements OnInit {
                   updatedAt: attendance.updatedAt || new Date(),
                   subjectName: subject.name
                 };
-                
+
                 this.attendances.push(attendanceRecord);
                 console.log(`   ✅✅ AGREGADO EXITOSAMENTE: ${subject.name} - ${dateValue} - ${attendance.status}`);
               });
             });
 
             console.log(`\n📈 TOTAL ASISTENCIAS CARGADAS: ${this.attendances.length}`);
-            
+
             // Ordenar por fecha descendente
             this.attendances.sort((a, b) =>
               new Date(b.date).getTime() - new Date(a.date).getTime()
             );
 
             if (this.attendances.length > 0) {
+
+              // Inicializar variables de filtrado
+              this.uniqueSubjects = [...new Set(this.attendances.map(a => a.subjectName || 'N/A'))].sort();
+              this.filteredAttendances = [...this.attendances];
+
               console.log('✅ Asistencias procesadas y ordenadas correctamente');
               console.log('📊 Resumen:', {
                 total: this.attendances.length,
@@ -542,6 +666,7 @@ export class StudentAttendanceComponent implements OnInit {
               });
             } else {
               console.log('ℹ️ No se encontraron asistencias para este estudiante');
+              this.filteredAttendances = [];
             }
 
             this.loading = false;
@@ -559,20 +684,34 @@ export class StudentAttendanceComponent implements OnInit {
     });
   }
 
+  filterData() {
+    this.filteredAttendances = this.attendances.filter(a => {
+      const matchSubject = this.selectedSubject ? a.subjectName === this.selectedSubject : true;
+      const matchStatus = this.selectedStatus ? a.status === this.selectedStatus : true;
+      return matchSubject && matchStatus;
+    });
+  }
+
+  clearFilters() {
+    this.selectedSubject = '';
+    this.selectedStatus = '';
+    this.filterData();
+  }
+
   getPresentCount(): number {
-    return this.attendances.filter(a => a.status === 'present').length;
+    return this.filteredAttendances.filter(a => a.status === 'present').length;
   }
 
   getLateCount(): number {
-    return this.attendances.filter(a => a.status === 'late').length;
+    return this.filteredAttendances.filter(a => a.status === 'late').length;
   }
 
   getAbsentCount(): number {
-    return this.attendances.filter(a => a.status === 'absent').length;
+    return this.filteredAttendances.filter(a => a.status === 'absent').length;
   }
 
   getExcusedCount(): number {
-    return this.attendances.filter(a => a.status === 'excused').length;
+    return this.filteredAttendances.filter(a => a.status === 'excused').length;
   }
 
   getStatusLabel(status: string): string {

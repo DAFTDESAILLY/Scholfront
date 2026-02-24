@@ -40,9 +40,27 @@ export class FilesService {
     }
 
     download(id: number): Observable<Blob> {
+        console.log('🔽 Iniciando descarga desde:', `${this.apiUrl}/${id}/download`);
+        
         return this.http.get(`${this.apiUrl}/${id}/download`, {
-            responseType: 'blob'
-        });
+            responseType: 'blob',
+            observe: 'response'
+        }).pipe(
+            map(response => {
+                console.log('📦 Respuesta recibida:', {
+                    status: response.status,
+                    headers: response.headers.keys(),
+                    contentType: response.headers.get('content-type'),
+                    contentLength: response.headers.get('content-length')
+                });
+                
+                if (!response.body) {
+                    throw new Error('No se recibió contenido del archivo');
+                }
+                
+                return response.body;
+            })
+        );
     }
 
     delete(id: number): Observable<void> {

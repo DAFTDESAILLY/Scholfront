@@ -76,28 +76,23 @@ import { catchError } from 'rxjs/operators';
         </mat-card>
       </div>
 
-      <!-- Selector de Vista -->
-      <div class="view-controls" *ngIf="processedSubjects.length > 0">
-        <mat-button-toggle-group class="view-toggle" [(value)]="currentView">
-            <mat-button-toggle value="global">
-                <mat-icon>analytics</mat-icon>
-                Vista Global
-            </mat-button-toggle>
-            <mat-button-toggle value="subject">
-                <mat-icon>menu_book</mat-icon>
-                Por Materia
-            </mat-button-toggle>
-        </mat-button-toggle-group>
+      <!-- Filtros KISS de Vista -->
+      <div class="metrics-filters" *ngIf="processedSubjects.length > 0">
+        <div class="filter-group">
+          <mat-icon class="filter-icon">filter_list</mat-icon>
+          
+          <select class="kiss-select" [(ngModel)]="currentView">
+            <option value="global">Vista Global (Promedios)</option>
+            <option value="subject">Desglose por Materia</option>
+          </select>
 
-        <!-- Filtro de materia (solo se muestra en vista por materia) -->
-        <mat-form-field appearance="outline" class="subject-selector" *ngIf="currentView === 'subject'">
-          <mat-label>Seleccionar Materia</mat-label>
-          <mat-select [(ngModel)]="selectedSubjectId">
-            <mat-option *ngFor="let subject of processedSubjects" [value]="subject.subjectId">
+          <!-- Filtro de materia -->
+          <select class="kiss-select" [(ngModel)]="selectedSubjectId" *ngIf="currentView === 'subject'">
+            <option *ngFor="let subject of processedSubjects" [value]="subject.subjectId">
               {{ subject.subjectName }} ({{ subject.groupName }})
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
+            </option>
+          </select>
+        </div>
       </div>
 
       <!-- VISTA GLOBAL -->
@@ -648,49 +643,61 @@ import { catchError } from 'rxjs/operators';
       }
     }
 
-    .view-controls {
+    /* FILTROS KISS */
+    .metrics-filters {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
       margin-bottom: 24px;
-      gap: 16px;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: white;
+      padding: 10px 16px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--neutral-100);
       flex-wrap: wrap;
     }
 
-    .view-toggle {
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-        border-radius: 12px;
-        overflow: hidden;
-
-        ::ng-deep {
-            .mat-button-toggle {
-                border: none !important;
-                font-weight: 600;
-                background: white;
-
-                &.mat-button-toggle-checked {
-                    background: linear-gradient(135deg, #B8C5E0 0%, #A8B8D8 100%) !important;
-                    color: white !important;
-                }
-
-                .mat-button-toggle-label-content {
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    padding: 12px 24px;
-                }
-            }
-        }
+    .filter-icon {
+      color: var(--primary-color);
+      font-size: 22px;
+      width: 22px;
+      height: 22px;
     }
 
-    .subject-selector {
-        width: 300px;
-        background: white;
-        border-radius: 12px;
-        
-        ::ng-deep .mat-mdc-form-field-subscript-wrapper {
-            display: none;
-        }
+    .kiss-select {
+      border: 1px solid var(--neutral-200);
+      outline: none;
+      background: var(--neutral-50);
+      border-radius: 8px;
+      padding: 8px 36px 8px 16px;
+      font-size: 0.9rem;
+      color: var(--neutral-800);
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a5568' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 14px;
+
+      &:hover {
+        background-color: var(--neutral-100);
+        border-color: var(--neutral-300);
+      }
+      
+      &:focus {
+        border-color: var(--primary-light);
+        box-shadow: 0 0 0 3px rgba(236, 188, 188, 0.2);
+      }
     }
 
     .table-card {
@@ -1027,7 +1034,8 @@ export class StudentGradesComponent implements OnInit {
 
   getSelectedSubjectData() {
     if (!this.selectedSubjectId) return null;
-    return this.processedSubjects.find(s => s.subjectId === this.selectedSubjectId);
+    const targetId = Number(this.selectedSubjectId);
+    return this.processedSubjects.find(s => s.subjectId === targetId);
   }
 
   calculateGeneralAverage(): number {

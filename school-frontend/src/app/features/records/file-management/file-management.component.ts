@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, ElementRef, Inject } from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef, Inject, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
@@ -50,12 +50,12 @@ export class FileManagementComponent implements OnInit {
 
     dataSource = new MatTableDataSource<SchoolFile>([]);
     displayedColumns: string[] = ['icon', 'name', 'type', 'size', 'date', 'uploadedBy', 'actions'];
-    
+
     folders: Folder[] = [];
     currentFolderId: number | null = null;
     currentFolderName: string = 'Raíz';
     breadcrumbs: { id: number | null, name: string }[] = [{ id: null, name: 'Raíz' }];
-    
+
     isLoading = false;
     isUploading = false;
     uploadProgress = 0;
@@ -108,7 +108,8 @@ export class FileManagementComponent implements OnInit {
                     name: file.name || file.fileName || 'Sin nombre',
                     uploadedBy: file.uploadedBy || file.userId || 0,
                     folderId: file.folderId ?? null, // Asegurar que sea null si no está definido
-                    createdAt: new Date(file.createdAt)
+                    createdAt: new Date(file.createdAt),
+                    url: file.url || `/files/${file.id}/download`
                 }));
 
                 // Filtrar archivos según la carpeta actual
@@ -335,33 +336,97 @@ export class FileManagementComponent implements OnInit {
         // Obtener el nombre del archivo de forma segura
         const fileName = file.name || file.fileName || 'archivo_descargado';
 
-        // Si la URL es del backend, usar el servicio de descarga
-        if (file.url.includes(environment.apiUrl) || file.url.startsWith('/')) {
-            this.filesService.download(file.id).subscribe({
-                next: (blob) => {
-                    const url = window.URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = fileName;
-                    link.click();
-                    window.URL.revokeObjectURL(url);
-                    this.notificationService.success('Archivo descargado');
-                },
-                error: (err) => {
-                    console.error('Error downloading file:', err);
-                    this.notificationService.error('Error al descargar el archivo');
+        console.log('📥 Descargando archivo:', {
+            id: file.id,
+            name: fileName,
+            url: file.url,
+            type: file.type
+        });
+
+        // Siempre usar el servicio de descarga con el ID del archivo
+        // El backend manejará la descarga correctamente
+        this.filesService.download(file.id).subscribe({
+            next: (blob) => {
+                console.log('✅ Blob recibido:', {
+                    size: blob.size,
+                    type: blob.type,
+                    fileName: fileName
+                });
+
+                // Validar que el blob tenga contenido
+                if (blob.size === 0) {
+                    console.error('❌ El archivo está vacío');
+                    this.notificationService.error('El archivo está vacío');
+                    return;
                 }
-            });
-        } else {
-            // URL externa o completa
-            window.open(file.url, '_blank');
-            this.notificationService.success('Descargando archivo...');
+
+                // Crear URL temporal del blob
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = fileName;
+                link.style.display = 'none';
+
+                // Forzar descarga
+                document.body.appendChild(link);
+                link.click();
+
+                // Limpiar después de un breve delay
+                setTimeout(() => {
+                    document.body.removeChild(link);
+                    window.URL.revokeObjectURL(url);
+                }, 100);
+
+                this.notificationService.success(`Archivo "${fileName}" descargado exitosamente`);
+            },
+            error: (err) => {
+                console.error('❌ Error downloading file:', err);
+                console.error('Error details:', {
+                    status: err.status,
+                    statusText: err.statusText,
+                    message: err.message,
+                    url: err.url
+                });
+
+                // Intentar descarga directa como fallback
+                console.log('🔄 Intentando descarga directa como fallback...');
+                this.downloadFileDirect(file, fileName);
+            }
+        });
+    }
+
+    // Método alternativo de descarga directa
+    downloadFileDirect(file: SchoolFile, fileName: string) {
+        // Construir URL completa
+        let downloadUrl = file.url;
+
+        if (!downloadUrl.startsWith('http')) {
+            // Si la URL es relativa, construir URL completa
+            downloadUrl = `${environment.apiUrl}${file.url}`;
         }
+
+        console.log('📥 Descarga directa desde:', downloadUrl);
+
+        // Crear un link temporal y forzar descarga
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = fileName;
+        link.target = '_blank';
+        link.style.display = 'none';
+
+        document.body.appendChild(link);
+        link.click();
+
+        setTimeout(() => {
+            document.body.removeChild(link);
+        }, 100);
+
+        this.notificationService.info('Iniciando descarga del archivo...');
     }
 
     deleteFile(file: SchoolFile) {
         const fileName = file.name || file.fileName || 'este archivo';
-        
+
         if (confirm(`¿Estás seguro de eliminar "${fileName}"? Esta acción no se puede deshacer.`)) {
             // Si es un archivo de ejemplo, solo eliminarlo del array local
             if (!file.url || file.url === '#') {
@@ -510,6 +575,15 @@ export class FileManagementComponent implements OnInit {
             return;
         }
 
+        console.log('👁️ Previsualizando archivo:', {
+            id: file.id,
+            name: file.name || file.fileName,
+            url: file.url,
+            type: file.type,
+            isImage: this.isImageFile(file),
+            isPdf: this.isPdfFile(file)
+        });
+
         const dialogRef = this.dialog.open(FilePreviewDialogComponent, {
             width: '90vw',
             maxWidth: '1200px',
@@ -525,7 +599,7 @@ export class FileManagementComponent implements OnInit {
     getFileMimeType(file: SchoolFile): string {
         const name = file.name || file.fileName || '';
         const ext = name.split('.').pop()?.toLowerCase() || '';
-        
+
         const mimeTypes: { [key: string]: string } = {
             'pdf': 'application/pdf',
             'jpg': 'image/jpeg',
@@ -536,7 +610,7 @@ export class FileManagementComponent implements OnInit {
             'bmp': 'image/bmp',
             'svg': 'image/svg+xml'
         };
-        
+
         return mimeTypes[ext] || 'application/octet-stream';
     }
 }
@@ -566,22 +640,24 @@ export class FileManagementComponent implements OnInit {
             </div>
             
             <mat-dialog-content class="preview-content">
-                <div class="loading-container" *ngIf="isLoading">
+                <div class="loading-container" *ngIf="isLoading && !hasError">
                     <mat-spinner diameter="60"></mat-spinner>
                     <p>Cargando vista previa...</p>
+                    <p class="debug-info">URL: {{ getFileUrl() }}</p>
                 </div>
 
                 <!-- Vista previa de imagen -->
-                <div class="image-preview" *ngIf="data.isImage && !isLoading">
-                    <img [src]="getFileUrl()" 
-                         [alt]="data.file.name" 
+                <div class="image-preview" *ngIf="data.isImage && !hasError && blobUrl">
+                    <img [src]="blobUrl" 
+                         [alt]="data.file.name || data.file.fileName" 
                          (load)="onImageLoad()"
-                         (error)="onLoadError()">
+                         (error)="onLoadError()"
+                         [style.display]="isLoading ? 'none' : 'block'">
                 </div>
 
                 <!-- Vista previa de PDF -->
-                <div class="pdf-preview" *ngIf="data.isPdf && !isLoading">
-                    <iframe [src]="getSafeUrl()" 
+                <div class="pdf-preview" *ngIf="data.isPdf && !hasError && safeUrl" [class.pdf-loading]="isLoading">
+                    <iframe [src]="safeUrl" 
                             frameborder="0"
                             (load)="onPdfLoad()"
                             (error)="onLoadError()">
@@ -592,17 +668,22 @@ export class FileManagementComponent implements OnInit {
                 <div class="error-message" *ngIf="hasError">
                     <mat-icon color="warn">error_outline</mat-icon>
                     <h3>No se pudo cargar la vista previa</h3>
-                    <p>El archivo podría estar dañado o no estar disponible.</p>
+                    <p>El archivo podría estar dañado, no estar disponible o el servidor no está respondiendo.</p>
+                    <div class="error-details">
+                        <p><strong>Archivo:</strong> {{ data.file.name || data.file.fileName }}</p>
+                        <p><strong>URL:</strong> {{ getFileUrl() }}</p>
+                        <p><strong>Tipo:</strong> {{ data.isImage ? 'Imagen' : 'PDF' }}</p>
+                    </div>
                     <button mat-raised-button color="primary" (click)="downloadFile()">
                         <mat-icon>download</mat-icon>
-                        Descargar archivo
+                        Intentar descargar
                     </button>
                 </div>
             </mat-dialog-content>
 
             <mat-dialog-actions align="end">
                 <button mat-button mat-dialog-close>Cerrar</button>
-                <button mat-raised-button color="primary" (click)="downloadFile()">
+                <button mat-raised-button color="primary" (click)="downloadFile()" *ngIf="!hasError">
                     <mat-icon>download</mat-icon>
                     Descargar
                 </button>
@@ -655,6 +736,14 @@ export class FileManagementComponent implements OnInit {
             align-items: center;
             gap: 16px;
             color: #666;
+
+            .debug-info {
+                font-size: 12px;
+                color: #999;
+                max-width: 600px;
+                word-break: break-all;
+                text-align: center;
+            }
         }
 
         .image-preview {
@@ -681,6 +770,16 @@ export class FileManagementComponent implements OnInit {
             iframe {
                 width: 100%;
                 height: 100%;
+                border: none;
+                opacity: 1;
+                transition: opacity 0.3s ease;
+            }
+
+            &.pdf-loading {
+                iframe {
+                    opacity: 0;
+                    pointer-events: none;
+                }
             }
         }
 
@@ -707,6 +806,26 @@ export class FileManagementComponent implements OnInit {
                 margin: 0;
                 color: #666;
             }
+
+            .error-details {
+                background: #f5f5f5;
+                padding: 16px;
+                border-radius: 8px;
+                margin: 8px 0;
+                width: 100%;
+                max-width: 600px;
+
+                p {
+                    margin: 4px 0;
+                    font-size: 13px;
+                    text-align: left;
+                    word-break: break-all;
+
+                    strong {
+                        color: #333;
+                    }
+                }
+            }
         }
 
         mat-dialog-actions {
@@ -715,47 +834,110 @@ export class FileManagementComponent implements OnInit {
         }
     `]
 })
-export class FilePreviewDialogComponent {
+export class FilePreviewDialogComponent implements OnDestroy {
     isLoading = true;
     hasError = false;
+    blobUrl: string | null = null;
+    safeUrl: SafeResourceUrl | null = null;
+    private pdfLoaded = false; // ✅ Flag para evitar múltiples eventos de carga en PDF
 
     constructor(
         @Inject(MAT_DIALOG_DATA) public data: { file: SchoolFile, isImage: boolean, isPdf: boolean },
         private sanitizer: DomSanitizer,
-        private dialogRef: MatDialogRef<FilePreviewDialogComponent>
-    ) {}
+        private dialogRef: MatDialogRef<FilePreviewDialogComponent>,
+        private filesService: FilesService,
+        private cdr: ChangeDetectorRef
+    ) {
+        console.log('🖼️ Inicializando previsualización:', {
+            fileName: this.data.file.name || this.data.file.fileName,
+            url: this.data.file.url,
+            isImage: this.data.isImage,
+            isPdf: this.data.isPdf
+        });
 
-    getFileUrl(): string {
-        if (!this.data.file.url) {
-            return '';
-        }
-        return this.data.file.url.startsWith('http') 
-            ? this.data.file.url 
-            : `${environment.apiUrl}${this.data.file.url}`;
+        // Cargar el archivo con autenticación y crear blob URL
+        this.loadFileWithAuth();
     }
 
-    getSafeUrl(): SafeResourceUrl {
-        const url = this.getFileUrl();
-        return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : '';
+    ngOnDestroy() {
+        // Limpiar blob URL cuando se cierre el diálogo
+        if (this.blobUrl) {
+            URL.revokeObjectURL(this.blobUrl);
+        }
+    }
+
+    loadFileWithAuth() {
+        if (!this.data.file.id) {
+            console.error('❌ El archivo no tiene ID');
+            this.hasError = true;
+            this.isLoading = false;
+            this.cdr.detectChanges();
+            return;
+        }
+
+        console.log('📥 Descargando archivo con autenticación para previsualización...');
+
+        this.filesService.download(this.data.file.id).subscribe({
+            next: (blob) => {
+                console.log('✅ Archivo descargado, creando blob URL:', {
+                    size: blob.size,
+                    type: blob.type
+                });
+
+                this.blobUrl = URL.createObjectURL(blob);
+                this.safeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.blobUrl);
+                console.log('🔗 Blob URL creada:', this.blobUrl);
+                this.cdr.detectChanges();
+            },
+            error: (error) => {
+                console.error('❌ Error al descargar archivo para previsualización:', error);
+                this.hasError = true;
+                this.isLoading = false;
+                this.cdr.detectChanges();
+            }
+        });
+    }
+
+    getFileUrl(): string {
+        return this.blobUrl || '';
     }
 
     onImageLoad() {
         this.isLoading = false;
+        console.log('✅ Imagen cargada exitosamente');
+        this.cdr.detectChanges();
     }
 
     onPdfLoad() {
+        // Prevenir múltiples llamadas del evento load del iframe
+        if (this.pdfLoaded) {
+            return;
+        }
+
+        this.pdfLoaded = true;
         this.isLoading = false;
+        console.log('✅ PDF cargado exitosamente');
+        // No llamar detectChanges para evitar parpadeo
     }
 
     onLoadError() {
-        this.isLoading = false;
-        this.hasError = true;
+        // Solo marcar error si ya tenemos la blob URL (error real de carga)
+        // Ignorar errores iniciales cuando blobUrl aún no está lista
+        if (this.blobUrl) {
+            this.isLoading = false;
+            this.hasError = true;
+            console.error('❌ Error al cargar archivo para previsualización');
+            this.cdr.detectChanges();
+        }
     }
 
     downloadFile() {
         const url = this.getFileUrl();
         if (url) {
+            console.log('📥 Descargando desde previsualización:', url);
             window.open(url, '_blank');
+        } else {
+            console.error('❌ No hay URL disponible para descargar');
         }
     }
 }

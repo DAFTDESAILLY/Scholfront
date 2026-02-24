@@ -5,21 +5,34 @@
     padding: 24px;
     max-width: 1400px;
     margin: 0 auto;
+    animation: fadeIn 0.4s ease-out;
 
     @media (max-width: 768px) {
         padding: 16px;
     }
 }
 
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 .records-card {
-    border-radius: 16px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    @include glass-panel;
+    padding: 0;
     overflow: hidden;
 
     mat-card-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 24px;
-        color: white;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        padding: 24px 32px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.5);
 
         .header-content {
             display: flex;
@@ -40,79 +53,135 @@
             gap: 16px;
 
             button {
-                color: white;
+                color: $primary-color;
+                background: rgba(255, 255, 255, 0.7);
+                transition: all 0.2s;
+
+                &:hover {
+                    background: white;
+                    transform: translateX(-2px);
+                    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+                }
             }
         }
 
         mat-card-title {
-            color: white;
-            font-size: 24px;
-            font-weight: 600;
+            color: $text-primary;
+            font-size: 26px;
+            font-weight: 700;
             margin: 0;
+            letter-spacing: -0.5px;
         }
 
         mat-card-subtitle {
-            color: rgba(255, 255, 255, 0.9);
-            margin-top: 4px;
+            color: $text-secondary;
+            margin-top: 6px;
+            font-size: 15px;
         }
 
-        button {
+        button[color="primary"] {
+            @include glass-button;
             white-space: nowrap;
+            background: linear-gradient(135deg, rgba($primary-color, 0.9) 0%, rgba(darken($primary-color, 10%), 0.9) 100%);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+
+            &:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 16px rgba($primary-color, 0.3);
+            }
         }
     }
 }
 
+mat-card-content {
+    padding: 32px !important;
+
+    @media (max-width: 768px) {
+        padding: 20px !important;
+    }
+}
+
+// === CHIPS / FILTERS ===
 .stats-section {
-    padding: 20px;
-    background: #f8f9fa;
-    border-radius: 12px;
-    margin-bottom: 24px;
+    padding: 16px 20px;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    margin-bottom: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
 
     mat-chip-set {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 12px;
     }
 
     .filter-chip {
         cursor: pointer;
-        transition: all 0.3s ease;
-        border: 2px solid transparent;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        border: 1px solid rgba(165, 180, 252, 0.3);
+        background: rgba(255, 255, 255, 0.7);
+        color: $text-secondary;
+        font-weight: 600;
+        padding: 8px 16px;
+        border-radius: 100px;
+        font-size: 14px;
+        min-height: 38px;
 
         &:hover {
             transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 6px 16px rgba(165, 180, 252, 0.15);
+            background: rgba(255, 255, 255, 1);
+            color: $primary-color;
         }
 
         &.selected {
-            background-color: #667eea;
+            background: linear-gradient(135deg, #A5B4FC 0%, #818CF8 100%); // Pastel Indigo gradient
             color: white;
-            border-color: #667eea;
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(129, 140, 248, 0.3);
+
+            mat-icon {
+                color: white;
+            }
         }
 
         mat-icon {
-            margin-right: 4px;
+            margin-right: 6px;
+            color: #A5B4FC;
+            font-size: 20px;
+            width: 20px;
+            height: 20px;
+            transition: color 0.3s;
         }
     }
 }
 
+// === MODAL / FORM ===
 .record-form-container {
-    margin-bottom: 24px;
+    margin-bottom: 32px;
+    animation: fadeIn 0.4s;
 }
 
 .form-card {
-    background: #f8f9fa;
-    border-radius: 12px;
-    box-shadow: none;
-    border: 2px solid #e9ecef;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(12px);
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.9);
 
     mat-card-header {
         background: transparent;
-        padding: 16px 16px 0;
+        padding: 24px 24px 0;
+        border: none;
 
         mat-card-title {
-            color: #495057;
-            font-size: 18px;
+            color: $text-primary;
+            font-size: 20px;
+            font-weight: 700;
         }
     }
 }
@@ -120,13 +189,13 @@
 .record-form {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 16px;
+    gap: 20px;
+    padding: 24px;
 
     .form-row {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 16px;
+        gap: 20px;
 
         @media (max-width: 768px) {
             grid-template-columns: 1fr;
@@ -135,23 +204,46 @@
 
     .form-field {
         width: 100%;
+
+        ::ng-deep .mat-mdc-text-field-wrapper {
+            background: rgba(255, 255, 255, 0.6) !important;
+            border-radius: 12px;
+            border: 1px solid rgba(165, 180, 252, 0.2);
+        }
     }
 
     .full-width {
         width: 100%;
+
+        ::ng-deep .mat-mdc-text-field-wrapper {
+            background: rgba(255, 255, 255, 0.6) !important;
+            border-radius: 12px;
+            border: 1px solid rgba(165, 180, 252, 0.2);
+        }
     }
 
     .form-actions {
         display: flex;
-        gap: 12px;
+        gap: 16px;
         justify-content: flex-end;
-        margin-top: 8px;
+        margin-top: 12px;
 
         @media (max-width: 768px) {
             flex-direction: column;
 
             button {
                 width: 100%;
+            }
+        }
+
+        button {
+            border-radius: 100px;
+            padding: 0 24px;
+            height: 48px;
+            font-weight: 600;
+
+            &[color="primary"] {
+                background: linear-gradient(135deg, rgba($primary-color, 0.9) 0%, rgba(darken($primary-color, 10%), 0.9) 100%);
             }
         }
     }
@@ -166,23 +258,32 @@
     gap: 16px;
 
     p {
-        color: #6c757d;
+        color: $text-secondary;
         margin: 0;
+        font-weight: 500;
     }
 }
 
+// === TIMELINE FEED ===
 .records-list {
     h3 {
-        color: #495057;
-        font-size: 18px;
-        font-weight: 600;
-        margin: 0 0 16px 0;
-        padding: 0 16px;
+        color: $text-primary;
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0 0 24px 0;
+        padding: 0 4px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
 
         .record-count {
-            color: #6c757d;
-            font-weight: 400;
+            color: $text-secondary;
+            font-weight: 500;
             font-size: 14px;
+            background: rgba(255, 255, 255, 0.6);
+            padding: 4px 12px;
+            border-radius: 100px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
         }
     }
 }
@@ -192,23 +293,26 @@ mat-list {
 }
 
 .record-item {
-    margin: 8px 16px;
-    border: 1px solid #e9ecef;
-    border-radius: 12px;
-    padding: 16px;
-    transition: all 0.3s ease;
-    background: white;
+    margin: 0 0 16px 0;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 16px;
+    padding: 24px;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
 
     &:hover {
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-        transform: translateY(-2px);
+        box-shadow: 0 12px 24px rgba(165, 180, 252, 0.12);
+        transform: translateY(-4px);
+        background: rgba(255, 255, 255, 0.9);
     }
 
     .record-content {
         width: 100%;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 16px;
     }
 
     .record-header {
@@ -221,123 +325,156 @@ mat-list {
     .record-type-section {
         display: flex;
         align-items: flex-start;
-        gap: 12px;
+        gap: 16px;
         flex: 1;
     }
 
     .type-icon {
-        font-size: 32px;
-        width: 32px;
-        height: 32px;
+        font-size: 40px;
+        width: 40px;
+        height: 40px;
         flex-shrink: 0;
+        filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.05));
 
         &.warn {
-            color: #f44336;
+            color: #FCA5A5;
         }
 
+        // Pastel Red
         &.primary {
-            color: #667eea;
+            color: #93C5FD;
         }
 
+        // Pastel Blue
         &.accent {
-            color: #00bcd4;
+            color: #FDE047;
         }
+
+        // Pastel Yellow
     }
 
     .record-meta {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
     }
 
     .type-badge {
         display: inline-block;
-        padding: 4px 12px;
-        border-radius: 16px;
-        font-size: 12px;
-        font-weight: 600;
+        padding: 4px 14px;
+        border-radius: 100px;
+        font-size: 11px;
+        font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.5px;
+        border: 1px solid transparent;
 
         &.warn {
-            background: #ffebee;
-            color: #c62828;
+            background: rgba(254, 226, 226, 0.7);
+            color: #EF4444;
+            border-color: rgba(254, 226, 226, 1);
         }
 
         &.primary {
-            background: #e8eaf6;
-            color: #3f51b5;
+            background: rgba(219, 239, 254, 0.7);
+            color: #3B82F6;
+            border-color: rgba(219, 239, 254, 1);
         }
 
         &.accent {
-            background: #e0f7fa;
-            color: #00838f;
+            background: rgba(254, 252, 211, 0.7);
+            color: #CA8A04;
+            border-color: rgba(254, 252, 211, 1);
         }
     }
 
     .date {
         display: flex;
         align-items: center;
-        gap: 4px;
-        color: #6c757d;
+        gap: 6px;
+        color: $text-secondary;
         font-size: 13px;
+        font-weight: 500;
 
         .small-icon {
             font-size: 16px;
             width: 16px;
             height: 16px;
+            color: $primary-light;
         }
     }
 
     .menu-button {
         flex-shrink: 0;
+        color: $text-secondary;
+
+        &:hover {
+            color: $primary-color;
+            background: rgba(165, 180, 252, 0.1);
+        }
     }
 
     .record-description {
         margin: 0;
-        padding: 12px 16px;
-        background: #f8f9fa;
-        border-radius: 8px;
-        color: #495057;
-        line-height: 1.6;
+        padding: 16px 24px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(255, 255, 255, 1);
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.01);
+        border-radius: 12px;
+        color: $text-primary;
+        line-height: 1.7;
+        font-size: 15px;
         white-space: pre-wrap;
         word-break: break-word;
     }
 
     mat-divider {
-        margin-top: 16px;
+        display: none; // Removing bottom dividers for the modern card look
     }
 }
 
 .no-records {
     text-align: center;
-    padding: 60px 20px;
+    padding: 80px 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 16px;
+    background: rgba(255, 255, 255, 0.4);
+    border-radius: 16px;
+    border: 2px dashed rgba(165, 180, 252, 0.3);
 
     mat-icon {
         font-size: 80px;
         width: 80px;
         height: 80px;
-        color: #dee2e6;
+        color: rgba(165, 180, 252, 0.5);
     }
 
     h3 {
-        color: #495057;
+        color: $text-primary;
         margin: 0;
-        font-size: 20px;
+        font-size: 22px;
+        font-weight: 700;
     }
 
     p {
-        color: #6c757d;
+        color: $text-secondary;
         margin: 0;
         max-width: 400px;
+        line-height: 1.6;
+    }
+
+    button {
+        margin-top: 12px;
+        border-radius: 100px;
+        padding: 0 24px;
+        height: 48px;
     }
 }
 
 .option-icon {
     vertical-align: middle;
-    margin-right: 8px;
+    margin-right: 12px;
+    color: #A5B4FC;
 }
