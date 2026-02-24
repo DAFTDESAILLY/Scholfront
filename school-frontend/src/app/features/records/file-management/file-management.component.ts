@@ -250,7 +250,7 @@ export class FileManagementComponent implements OnInit {
             }
         }, 200);
 
-        this.filesService.upload(this.selectedFile).subscribe({
+        this.filesService.upload(this.selectedFile, this.currentFolderId).subscribe({
             next: (response: any) => {
                 clearInterval(interval);
                 this.uploadProgress = 100;
@@ -480,15 +480,19 @@ export class FileManagementComponent implements OnInit {
 
     // === MÉTODOS DE CARPETAS ===
     loadFolders() {
-        // TODO: Implementar servicio de carpetas
-        // Por ahora usamos datos mock
-        this.folders = [
-            { id: 1, name: 'Documentos Administrativos', parentId: null, userId: 1, createdAt: new Date(), filesCount: 0 },
-            { id: 2, name: 'Material Educativo', parentId: null, userId: 1, createdAt: new Date(), filesCount: 0 },
-            { id: 3, name: 'Evaluaciones', parentId: null, userId: 1, createdAt: new Date(), filesCount: 0 },
-            { id: 4, name: 'Formularios', parentId: 1, userId: 1, createdAt: new Date(), filesCount: 0 }, // Subcarpeta de Documentos
-            { id: 5, name: 'Contratos', parentId: 1, userId: 1, createdAt: new Date(), filesCount: 0 } // Subcarpeta de Documentos
-        ];
+        this.filesService.getFolders().subscribe({
+            next: (folders) => {
+                this.folders = folders;
+            },
+            error: (err) => {
+                console.error('Error loading folders:', err);
+                // Fallback mock en caso de error
+                this.folders = [
+                    { id: 1, name: 'Documentos Administrativos', parentId: null, userId: 1, createdAt: new Date() },
+                    { id: 2, name: 'Material Educativo', parentId: null, userId: 1, createdAt: new Date() }
+                ];
+            }
+        });
     }
 
     // Obtener carpetas de la carpeta actual (solo hijos directos)
@@ -531,25 +535,42 @@ export class FileManagementComponent implements OnInit {
             return;
         }
 
-        const newFolder: Folder = {
-            id: Date.now(),
+        const folderData: Partial<Folder> = {
             name: this.newFolderName.trim(),
-            parentId: this.currentFolderId,
-            userId: 1,
-            createdAt: new Date(),
-            filesCount: 0
+            parentId: this.currentFolderId
         };
 
-        this.folders.push(newFolder);
-        this.notificationService.success(`Carpeta "${newFolder.name}" creada exitosamente`);
-        this.showNewFolderInput = false;
-        this.newFolderName = '';
+        this.filesService.createFolder(folderData).subscribe({
+            next: (newFolder) => {
+                this.folders.push({ ...newFolder, filesCount: 0 });
+                this.notificationService.success(`Carpeta "${newFolder.name}" creada exitosamente`);
+                this.showNewFolderInput = false;
+                this.newFolderName = '';
+            },
+            error: (err) => {
+                console.error('Error creating folder:', err);
+                this.notificationService.error('Error al crear la carpeta');
+            }
+        });
     }
 
     deleteFolder(folder: Folder) {
+        if (['Documentos Administrativos', 'Material Educativo'].includes(folder.name)) {
+            this.notificationService.error('No se pueden eliminar las carpetas principales del sistema');
+            return;
+        }
+
         if (confirm(`¿Estás seguro de eliminar la carpeta "${folder.name}"?`)) {
-            this.folders = this.folders.filter(f => f.id !== folder.id);
-            this.notificationService.success('Carpeta eliminada');
+            this.filesService.deleteFolder(folder.id).subscribe({
+                next: () => {
+                    this.folders = this.folders.filter(f => f.id !== folder.id);
+                    this.notificationService.success('Carpeta eliminada');
+                },
+                error: (err) => {
+                    console.error('Error deleting folder:', err);
+                    this.notificationService.error('Error al eliminar la carpeta');
+                }
+            });
         }
     }
 

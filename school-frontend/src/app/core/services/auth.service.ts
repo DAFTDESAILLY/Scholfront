@@ -47,6 +47,10 @@ export class AuthService {
         this.router.navigate(['/auth/login']);
     }
 
+    updateUser(id: number, data: any): Observable<any> {
+        return this.http.patch(`${environment.apiUrl}/users/${id}`, data);
+    }
+
     refreshToken(): Observable<AuthResponse> {
         const refreshToken = localStorage.getItem(this.refreshTokenKey);
         if (!refreshToken) {

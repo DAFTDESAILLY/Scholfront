@@ -17,13 +17,18 @@
                 <mat-form-field appearance="outline" class="full-width">
                     <mat-label>Contraseña</mat-label>
                     <input matInput [type]="hidePassword ? 'password' : 'text'" formControlName="password">
-                    <button mat-icon-button matSuffix (click)="hidePassword = !hidePassword"
+                    <button *ngIf="!isRemembered" mat-icon-button matSuffix (click)="hidePassword = !hidePassword"
                         [attr.aria-label]="'Ocultar contraseña'" [attr.aria-pressed]="hidePassword" type="button">
                         <mat-icon>{{hidePassword ? 'visibility_off' : 'visibility'}}</mat-icon>
                     </button>
+                    <mat-icon *ngIf="isRemembered" matSuffix style="color: #94a3b8; margin-right: 8px;">lock</mat-icon>
                     <mat-error *ngIf="loginForm.get('password')?.hasError('required')">La contraseña es
                         requerida</mat-error>
                 </mat-form-field>
+
+                <div class="remember-me-container" style="margin-bottom: 20px;">
+                    <mat-checkbox formControlName="rememberMe" color="primary">Recuérdame</mat-checkbox>
+                </div>
 
                 <div class="actions">
                     <button mat-raised-button color="primary" type="submit" [disabled]="loginForm.invalid">

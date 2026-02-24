@@ -1,50 +1,190 @@
 <div class="profile-container">
     <mat-card class="profile-card">
-        <mat-card-header>
-            <div mat-card-avatar class="profile-header-image">
-                <mat-icon>account_circle</mat-icon>
-            </div>
-            <mat-card-title>Mi Perfil</mat-card-title>
-            <mat-card-subtitle>Información de cuenta</mat-card-subtitle>
-        </mat-card-header>
-
-        <mat-card-content>
-            <div class="info-row">
-                <mat-icon>email</mat-icon>
-                <div class="info-details">
-                    <span class="label">Correo Electrónico</span>
-                    <span class="value">{{ user?.email || 'No disponible' }}</span>
+        <!-- Banner and Avatar Section -->
+        <div class="profile-banner">
+            <div class="banner-bg"></div>
+            <div class="avatar-container">
+                <div class="profile-avatar">
+                    <mat-icon>person</mat-icon>
+                </div>
+                <div class="profile-titles">
+                    <h2>{{ user?.name || 'Usuario' }}</h2>
+                    <mat-chip class="role-chip" color="primary" selected>
+                        {{ getRoleLabel(user?.role) }}
+                    </mat-chip>
                 </div>
             </div>
 
-            <mat-divider></mat-divider>
-
-            <div class="info-row">
-                <mat-icon>badge</mat-icon>
-                <div class="info-details">
-                    <span class="label">ID de Usuario</span>
-                    <span class="value">{{ user?.id || 'Desconocido' }}</span>
-                </div>
-            </div>
-
-            <mat-divider></mat-divider>
-
-            <!-- Placeholder para más info si se implementa el endpoint completo de perfil -->
-            <div class="info-row" *ngIf="user?.name">
-                <mat-icon>person</mat-icon>
-                <div class="info-details">
-                    <span class="label">Nombre</span>
-                    <span class="value">{{ user.name }}</span>
-                </div>
-            </div>
-
-        </mat-card-content>
-
-        <mat-card-actions align="end">
-            <button mat-stroked-button color="warn" (click)="logout()">
-                <mat-icon>exit_to_app</mat-icon>
-                Cerrar Sesión
+            <button mat-icon-button class="logout-btn" color="warn" (click)="logout()" matTooltip="Cerrar Sesión">
+                <mat-icon>logout</mat-icon>
             </button>
-        </mat-card-actions>
+        </div>
+
+        <mat-card-content class="no-pad-content">
+            <mat-tab-group animationDuration="400ms" color="primary" class="profile-tabs">
+                <!-- Pestaña 1: Información Personal -->
+                <mat-tab>
+                    <ng-template mat-tab-label>
+                        <mat-icon class="tab-icon">badge</mat-icon>
+                        Datos Personales
+                    </ng-template>
+
+                    <div class="tab-content relative-tab">
+                        <!-- Action Button to enter Edit Mode -->
+                        <div class="actions-header" *ngIf="!isEditMode">
+                            <button mat-stroked-button color="primary" (click)="toggleEditMode()">
+                                <mat-icon>edit</mat-icon> Editar Información
+                            </button>
+                        </div>
+
+                        <!-- VISTA ESTÁTICA -->
+                        <div class="info-grid" *ngIf="!isEditMode">
+                            <div class="info-item">
+                                <div class="item-icon bg-blue">
+                                    <mat-icon>person_outline</mat-icon>
+                                </div>
+                                <div class="item-details">
+                                    <span class="label">Nombre Completo</span>
+                                    <span class="value">{{ user?.name || 'No especificado' }}</span>
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="item-icon bg-purple">
+                                    <mat-icon>mail_outline</mat-icon>
+                                </div>
+                                <div class="item-details">
+                                    <span class="label">Correo Electrónico</span>
+                                    <span class="value">{{ user?.email || 'No disponible' }}</span>
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="item-icon bg-orange">
+                                    <mat-icon>fingerprint</mat-icon>
+                                </div>
+                                <div class="item-details">
+                                    <span class="label">ID de Sistema</span>
+                                    <span class="value">#{{ user?.id || '---' }}</span>
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="item-icon bg-teal">
+                                    <mat-icon>admin_panel_settings</mat-icon>
+                                </div>
+                                <div class="item-details">
+                                    <span class="label">Nivel de Acceso</span>
+                                    <span class="value">{{ getRoleLabel(user?.role) }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VISTA DE EDICIÓN (FORMULARIO) -->
+                        <form [formGroup]="infoForm" (ngSubmit)="onSaveInfo()" *ngIf="isEditMode"
+                            class="edit-profile-form">
+                            <div class="security-intro" style="margin-bottom: 24px; margin-top: 16px;">
+                                <mat-icon color="primary">edit_note</mat-icon>
+                                <div>
+                                    <h3>Actualizar Información</h3>
+                                    <p>Edita tu nombre y correo electrónico que aparecerá en el sistema.</p>
+                                </div>
+                            </div>
+
+                            <mat-form-field appearance="outline" class="full-width">
+                                <mat-label>Nombre Completo</mat-label>
+                                <input matInput formControlName="name">
+                                <mat-error *ngIf="infoForm.get('name')?.hasError('required')">Requerido</mat-error>
+                            </mat-form-field>
+
+                            <mat-form-field appearance="outline" class="full-width">
+                                <mat-label>Correo Electrónico</mat-label>
+                                <input matInput type="email" formControlName="email">
+                                <mat-error *ngIf="infoForm.get('email')?.hasError('required')">Requerido</mat-error>
+                                <mat-error *ngIf="infoForm.get('email')?.hasError('email')">Correo inválido</mat-error>
+                            </mat-form-field>
+
+                            <div class="form-actions mt-3">
+                                <button mat-stroked-button color="warn" type="button"
+                                    (click)="toggleEditMode()">Cancelar</button>
+                                <button mat-raised-button color="primary" type="submit" [disabled]="infoForm.invalid"
+                                    style="margin-left: 10px;">
+                                    <mat-icon>save</mat-icon> Guardar Cambios
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </mat-tab>
+
+                <!-- Pestaña 2: Seguridad -->
+                <mat-tab>
+                    <ng-template mat-tab-label>
+                        <mat-icon class="tab-icon">security</mat-icon>
+                        Seguridad
+                    </ng-template>
+
+                    <div class="tab-content security-content">
+                        <div class="security-intro">
+                            <mat-icon color="primary">shield</mat-icon>
+                            <div>
+                                <h3>Cambiar Contraseña</h3>
+                                <p>Asegúrate de usar por lo menos 6 caracteres para mantener tu cuenta segura.</p>
+                            </div>
+                        </div>
+
+                        <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" class="password-form">
+                            <mat-form-field appearance="outline" class="full-width">
+                                <mat-label>Contraseña Actual</mat-label>
+                                <input matInput [type]="hideCurrentPassword ? 'password' : 'text'"
+                                    formControlName="currentPassword">
+                                <button mat-icon-button matSuffix (click)="hideCurrentPassword = !hideCurrentPassword"
+                                    type="button">
+                                    <mat-icon>{{hideCurrentPassword ? 'visibility_off' : 'visibility'}}</mat-icon>
+                                </button>
+                                <mat-error
+                                    *ngIf="passwordForm.get('currentPassword')?.hasError('required')">Requerida</mat-error>
+                            </mat-form-field>
+
+                            <mat-form-field appearance="outline" class="full-width">
+                                <mat-label>Nueva Contraseña</mat-label>
+                                <input matInput [type]="hideNewPassword ? 'password' : 'text'"
+                                    formControlName="newPassword">
+                                <button mat-icon-button matSuffix (click)="hideNewPassword = !hideNewPassword"
+                                    type="button">
+                                    <mat-icon>{{hideNewPassword ? 'visibility_off' : 'visibility'}}</mat-icon>
+                                </button>
+                                <mat-error
+                                    *ngIf="passwordForm.get('newPassword')?.hasError('required')">Requerida</mat-error>
+                                <mat-error *ngIf="passwordForm.get('newPassword')?.hasError('minlength')">Mínimo 6
+                                    caracteres</mat-error>
+                            </mat-form-field>
+
+                            <mat-form-field appearance="outline" class="full-width">
+                                <mat-label>Confirmar Nueva Contraseña</mat-label>
+                                <input matInput [type]="hideConfirmPassword ? 'password' : 'text'"
+                                    formControlName="confirmPassword">
+                                <button mat-icon-button matSuffix (click)="hideConfirmPassword = !hideConfirmPassword"
+                                    type="button">
+                                    <mat-icon>{{hideConfirmPassword ? 'visibility_off' : 'visibility'}}</mat-icon>
+                                </button>
+                                <mat-error *ngIf="passwordForm.get('confirmPassword')?.hasError('required')">Debe
+                                    confirmar la contraseña</mat-error>
+                                <mat-error
+                                    *ngIf="passwordForm.hasError('mismatch') && passwordForm.get('confirmPassword')?.touched">
+                                    Las contraseñas no coinciden
+                                </mat-error>
+                            </mat-form-field>
+
+                            <div class="form-actions">
+                                <button mat-raised-button color="primary" type="submit"
+                                    [disabled]="passwordForm.invalid">
+                                    <mat-icon>save</mat-icon> Actualizar Contraseña
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </mat-tab>
+            </mat-tab-group>
+        </mat-card-content>
     </mat-card>
 </div>

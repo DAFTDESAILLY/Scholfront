@@ -90,6 +90,7 @@ export class StudentRecordsComponent implements OnInit {
         private fb: FormBuilder
     ) {
         this.recordForm = this.fb.group({
+            title: ['', Validators.required],
             type: ['', Validators.required],
             description: ['', [Validators.required, Validators.minLength(10)]],
             date: [new Date(), Validators.required]

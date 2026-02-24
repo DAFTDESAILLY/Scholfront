@@ -1,209 +1,368 @@
+// --- Variables & Mixins ---
+$primary-color: #673ab7; // Deep Purple
+$primary-light: #9575cd;
+$accent-color: #ff4081; // Pink/Red Accent
+$bg-color: #f4f7fa; // Soft Gray/Blue background
+$text-main: #2c3e50;
+$text-muted: #7f8c8d;
+$card-radius: 16px;
+$transition-speed: 0.3s;
+
+// Item colors
+$color-blue: #e3f2fd;
+$color-blue-text: #1976d2;
+
+$color-purple: #f3e5f5;
+$color-purple-text: #7b1fa2;
+
+$color-orange: #fff3e0;
+$color-orange-text: #f57c00;
+
+$color-teal: #e0f2f1;
+$color-teal-text: #00796b;
+
+@mixin glass-effect {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+}
+
+// --- Main Layout ---
 .profile-container {
     display: flex;
     justify-content: center;
     padding: 40px 20px;
-    background-color: #f5f5f5;
-    min-height: 80vh;
+    background-color: $bg-color;
+    min-height: calc(100vh - 64px);
+    font-family: 'Inter', 'Roboto', sans-serif;
 }
 
 .profile-card {
     width: 100%;
-    max-width: 500px;
+    max-width: 700px;
+    border-radius: $card-radius;
+    padding: 0; // Remove default padding
+    overflow: hidden;
+    @include glass-effect;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    animation: slideUp 0.5s ease-out;
+}
 
-    mat-card-header {
-        margin-bottom: 20px;
+// --- Header / Banner ---
+.profile-banner {
+    position: relative;
+    height: 180px;
+
+    .banner-bg {
+        width: 100%;
+        height: 120px;
+        background: linear-gradient(135deg, $primary-color 0%, $primary-light 100%);
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
     }
 
-    .profile-header-image {
+    .avatar-container {
+        position: absolute;
+        bottom: 0;
+        left: 40px;
+        display: flex;
+        align-items: flex-end;
+        gap: 24px;
+        z-index: 2;
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border: 4px solid white;
+
+            mat-icon {
+                font-size: 60px;
+                width: 60px;
+                height: 60px;
+                color: $primary-color;
+            }
+        }
+
+        .profile-titles {
+            padding-bottom: 8px;
+
+            h2 {
+                margin: 0 0 8px 0;
+                font-size: 24px;
+                font-weight: 700;
+                color: $text-main;
+                line-height: 1.2;
+            }
+
+            .role-chip {
+                padding: 4px 12px;
+                font-size: 12px;
+                font-weight: 600;
+                letter-spacing: 0.5px;
+                text-transform: uppercase;
+            }
+        }
+    }
+
+    .logout-btn {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        z-index: 3;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.9);
+            color: $accent-color;
+        }
+    }
+}
+
+// --- Tabs Content ---
+.no-pad-content {
+    padding: 0 !important;
+}
+
+.profile-tabs {
+    margin-top: 20px;
+
+    ::ng-deep .mat-mdc-tab-header {
+        padding: 0 20px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .tab-icon {
+        margin-right: 8px;
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+    }
+
+    .tab-content {
+        padding: 30px 40px 40px;
+        animation: fadeIn 0.4s ease-out;
+    }
+}
+
+// --- Data Grid (Personal Info) ---
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 24px;
+
+    .info-item {
         display: flex;
         align-items: center;
-        justify-content: center;
-        background-color: #e0e0e0;
+        padding: 16px;
+        background: white;
+        border-radius: 12px;
+        border: 1px solid rgba(0, 0, 0, 0.03);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        transition: transform $transition-speed, box-shadow $transition-speed;
 
-        mat-icon {
-            font-size: 40px;
-            width: 40px;
-            height: 40px;
-            color: #757575;
-        }
-    }
-}
-
-.info-row {
-    display: flex;
-    align-items: flex-start;
-    padding: 16px 0;
-    gap: 16px;
-
-    mat-icon {
-        color: #666;
-        margin-top: 2px;
-    }
-
-    .info-details {
-        display: flex;
-        flex-direction: column;
-
-        .label {
-            font-size: 12px;
-            color: #666;
-            margin-bottom: 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
         }
 
-        .value {
-            font-size: 16px;
-            font-weight: 500;
-            color: #333;
+        .item-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 16px;
+
+            mat-icon {
+                font-size: 24px;
+                width: 24px;
+                height: 24px;
+            }
+
+            // Colors
+            &.bg-blue {
+                background: $color-blue;
+                color: $color-blue-text;
+            }
+
+            &.bg-purple {
+                background: $color-purple;
+                color: $color-purple-text;
+            }
+
+            &.bg-orange {
+                background: $color-orange;
+                color: $color-orange-text;
+            }
+
+            &.bg-teal {
+                background: $color-teal;
+                color: $color-teal-text;
+            }
         }
-    }
-}
 
-mat-divider {
-    margin: 0 8px;
-}
+        .item-details {
+            display: flex;
+            flex-direction: column;
 
-// Tablet (iPad) - 1024px
-@media (max-width: 1024px) {
-    .profile-container {
-        padding: 32px 16px;
-    }
-
-    .profile-card {
-        max-width: 550px;
-
-        .profile-header-image mat-icon {
-            font-size: 36px;
-            width: 36px;
-            height: 36px;
-        }
-    }
-
-    .info-row {
-        padding: 14px 0;
-        gap: 14px;
-
-        .info-details {
             .label {
-                font-size: 0.6875rem;
+                font-size: 11px;
+                color: $text-muted;
+                text-transform: uppercase;
+                letter-spacing: 0.8px;
+                font-weight: 600;
+                margin-bottom: 4px;
             }
 
             .value {
-                font-size: 0.9375rem;
+                font-size: 15px;
+                font-weight: 500;
+                color: $text-main;
+                word-break: break-word;
             }
         }
     }
 }
 
-// Mobile (iPhone) - 768px
+// --- Security Form ---
+.security-content {
+    max-width: 500px;
+    margin: 0 auto;
+
+    .security-intro {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 30px;
+        padding: 16px;
+        background: rgba($primary-color, 0.04);
+        border-radius: 8px;
+        border-left: 4px solid $primary-color;
+
+        mat-icon {
+            margin-top: 2px;
+            font-size: 28px;
+            width: 28px;
+            height: 28px;
+        }
+
+        h3 {
+            margin: 0 0 4px 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: $text-main;
+        }
+
+        p {
+            margin: 0;
+            font-size: 13px;
+            color: $text-muted;
+            line-height: 1.4;
+        }
+    }
+
+    .form-actions {
+        margin-top: 10px;
+        display: flex;
+        justify-content: flex-end;
+
+        button {
+            padding: 0 24px;
+            height: 44px;
+            border-radius: 22px; // Pill shape button
+            font-weight: 600;
+            letter-spacing: 0.5px;
+
+            mat-icon {
+                margin-right: 6px;
+            }
+        }
+    }
+}
+
+.full-width {
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+// --- Animations ---
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+// --- Responsive Rules ---
 @media (max-width: 768px) {
     .profile-container {
-        padding: 24px 12px;
-        min-height: auto;
+        padding: 20px 16px;
     }
 
-    .profile-card {
-        max-width: 100%;
+    .profile-banner {
+        height: 220px;
 
-        mat-card-header {
-            margin-bottom: 16px;
+        .avatar-container {
+            flex-direction: column;
+            align-items: center;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 10px;
+            text-align: center;
+            gap: 12px;
 
-            ::ng-deep .mat-mdc-card-header-text {
-                mat-card-title {
-                    font-size: 1.25rem;
-                }
+            .profile-avatar {
+                width: 80px;
+                height: 80px;
 
-                mat-card-subtitle {
-                    font-size: 0.875rem;
-                }
-            }
-        }
-
-        .profile-header-image {
-            height: 140px;
-
-            mat-icon {
-                font-size: 32px;
-                width: 32px;
-                height: 32px;
-            }
-        }
-    }
-
-    .info-row {
-        padding: 12px 0;
-        gap: 12px;
-
-        mat-icon {
-            font-size: 20px;
-            width: 20px;
-            height: 20px;
-        }
-
-        .info-details {
-            .label {
-                font-size: 0.6875rem;
-            }
-
-            .value {
-                font-size: 0.9375rem;
-            }
-        }
-    }
-
-    mat-divider {
-        margin: 0 4px;
-    }
-}
-
-// Small Mobile (iPhone SE) - 480px
-@media (max-width: 480px) {
-    .profile-container {
-        padding: 16px 8px;
-    }
-
-    .profile-card {
-        mat-card-header {
-            ::ng-deep .mat-mdc-card-header-text {
-                mat-card-title {
-                    font-size: 1.125rem;
-                }
-
-                mat-card-subtitle {
-                    font-size: 0.8125rem;
+                mat-icon {
+                    font-size: 48px;
+                    width: 48px;
+                    height: 48px;
                 }
             }
+
+            .profile-titles h2 {
+                font-size: 20px;
+            }
         }
 
-        .profile-header-image {
-            height: 120px;
-
-            mat-icon {
-                font-size: 28px;
-                width: 28px;
-                height: 28px;
-            }
+        .logout-btn {
+            top: 10px;
+            right: 10px;
         }
     }
 
-    .info-row {
-        padding: 10px 0;
+    .profile-tabs .tab-content {
+        padding: 24px 20px;
+    }
 
-        mat-icon {
-            font-size: 18px;
-            width: 18px;
-            height: 18px;
-        }
-
-        .info-details {
-            .label {
-                font-size: 0.625rem;
-            }
-
-            .value {
-                font-size: 0.875rem;
-            }
-        }
+    .info-grid {
+        grid-template-columns: 1fr;
     }
 }

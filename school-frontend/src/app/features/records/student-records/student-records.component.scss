@@ -1,3 +1,4 @@
+@use 'sass:color';
 @use '../../../../assets/styles/variables' as *;
 @use '../../../../assets/styles/mixins' as *;
 
@@ -82,7 +83,7 @@
         button[color="primary"] {
             @include glass-button;
             white-space: nowrap;
-            background: linear-gradient(135deg, rgba($primary-color, 0.9) 0%, rgba(darken($primary-color, 10%), 0.9) 100%);
+            background: linear-gradient(135deg, rgba($primary-color, 0.9) 0%, rgba(color.adjust($primary-color, $lightness: -10%), 0.9) 100%);
             color: white;
             border: none;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
@@ -243,7 +244,7 @@ mat-card-content {
             font-weight: 600;
 
             &[color="primary"] {
-                background: linear-gradient(135deg, rgba($primary-color, 0.9) 0%, rgba(darken($primary-color, 10%), 0.9) 100%);
+                background: linear-gradient(135deg, rgba($primary-color, 0.9) 0%, rgba(color.adjust($primary-color, $lightness: -10%), 0.9) 100%);
             }
         }
     }
@@ -288,8 +289,10 @@ mat-card-content {
     }
 }
 
-mat-list {
-    padding: 0;
+.custom-records-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 .record-item {
