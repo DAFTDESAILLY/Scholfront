@@ -176,3 +176,125 @@
         }
     }
 }
+
+// Estilos globales de MatMenu para Notificaciones (frecuentemente colgados en cdK-overlay)
+::ng-deep .notifications-dropdown {
+    width: 350px !important;
+    max-width: 90vw !important;
+    padding: 0 !important;
+    border-radius: var(--radius-md) !important;
+    overflow: hidden !important;
+    box-shadow: var(--shadow-lg) !important;
+
+    .notifications-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        background: var(--white);
+        font-weight: 600;
+        font-size: 1rem;
+        color: var(--neutral-800);
+
+        .mark-all-btn {
+            font-size: 0.8rem;
+            line-height: normal;
+        }
+    }
+
+    .notifications-list {
+        max-height: 400px;
+        overflow-y: auto;
+
+        .empty-state {
+            padding: 32px 16px;
+            text-align: center;
+            color: var(--neutral-500);
+            font-size: 0.9rem;
+        }
+
+        .notification-item {
+            height: auto !important;
+            padding: 12px 16px !important;
+            display: flex !important;
+            align-items: flex-start !important;
+            line-height: normal !important;
+            white-space: normal !important;
+            background: var(--white);
+            transition: background 0.2s;
+
+            &.unread {
+                background: var(--primary-light);
+            }
+
+            &:hover {
+                background: var(--neutral-100);
+            }
+
+            .notification-icon {
+                margin-right: 12px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 32px;
+                height: 32px;
+                border-radius: 50%;
+                flex-shrink: 0;
+
+                mat-icon {
+                    font-size: 20px;
+                    width: 20px;
+                    height: 20px;
+                }
+
+                &.icon-info {
+                    color: #2196F3;
+                    background: rgba(33, 150, 243, 0.1);
+                }
+
+                &.icon-success {
+                    color: #4CAF50;
+                    background: rgba(76, 175, 80, 0.1);
+                }
+
+                &.icon-warning {
+                    color: #FF9800;
+                    background: rgba(255, 152, 0, 0.1);
+                }
+
+                &.icon-error {
+                    color: #F44336;
+                    background: rgba(244, 67, 54, 0.1);
+                }
+
+                &.icon-agenda {
+                    color: #9C27B0;
+                    background: rgba(156, 39, 176, 0.1);
+                }
+            }
+
+            .notification-content {
+                flex: 1;
+
+                .notification-title {
+                    font-weight: 600;
+                    font-size: 0.9rem;
+                    color: var(--neutral-800);
+                    margin-bottom: 2px;
+                }
+
+                .notification-message {
+                    font-size: 0.8125rem;
+                    color: var(--neutral-600);
+                    margin-bottom: 4px;
+                    line-height: 1.3;
+                }
+
+                .notification-time {
+                    font-size: 0.75rem;
+                    color: var(--neutral-400);
+                }
+            }
+        }
+    }
+}

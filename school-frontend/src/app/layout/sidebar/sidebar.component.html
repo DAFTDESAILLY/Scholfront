@@ -21,9 +21,44 @@
 
     <!-- Acceso rápido (bottom) -->
     <div class="sidebar-footer">
-        <button mat-icon-button (click)="toggleNotifications()" class="notification-btn" aria-label="Notificaciones">
+        <button mat-icon-button [matMenuTriggerFor]="notificationsMenu" class="notification-btn"
+            aria-label="Notificaciones">
             <mat-icon [matBadge]="unreadCount" matBadgeColor="warn" [matBadgeHidden]="unreadCount === 0"
                 aria-hidden="false">notifications_none</mat-icon>
         </button>
     </div>
+
+    <!-- Menú de Notificaciones -->
+    <mat-menu #notificationsMenu="matMenu" class="notifications-dropdown" xPosition="after" yPosition="above">
+        <div class="notifications-header" (click)="$event.stopPropagation()">
+            <span>Notificaciones</span>
+            <button mat-button color="primary" class="mark-all-btn" (click)="markAllAsRead($event)"
+                *ngIf="unreadCount > 0">
+                Marcar leídas
+            </button>
+        </div>
+        <mat-divider></mat-divider>
+        <div class="notifications-list">
+            <div class="empty-state" *ngIf="notifications.length === 0">
+                No tienes notificaciones
+            </div>
+            <ng-container *ngFor="let n of notifications">
+                <button mat-menu-item class="notification-item" [class.unread]="!n.isRead" (click)="markAsRead(n)">
+                    <div class="notification-icon" [ngClass]="'icon-' + n.type">
+                        <mat-icon *ngIf="n.type === 'info'">info</mat-icon>
+                        <mat-icon *ngIf="n.type === 'warning'">warning</mat-icon>
+                        <mat-icon *ngIf="n.type === 'error'">error_outline</mat-icon>
+                        <mat-icon *ngIf="n.type === 'success'">check_circle</mat-icon>
+                        <mat-icon *ngIf="n.type === 'agenda'">event</mat-icon>
+                    </div>
+                    <div class="notification-content">
+                        <div class="notification-title">{{ n.title }}</div>
+                        <div class="notification-message">{{ n.message }}</div>
+                        <div class="notification-time">{{ n.createdAt | date:'short' }}</div>
+                    </div>
+                </button>
+                <mat-divider></mat-divider>
+            </ng-container>
+        </div>
+    </mat-menu>
 </aside>

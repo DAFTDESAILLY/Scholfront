@@ -165,6 +165,13 @@ export class StudentRecordsComponent implements OnInit {
         }
     }
 
+    downloadPdf(record: StudentRecord) {
+        // Placeholder for downloading PDF
+        console.log('Downloading PDF for record:', record.id);
+        this.notificationService.info('Descargando expediente PDF...');
+        // TODO: Implement actual PDF download logic connecting to Files API
+    }
+
     deleteRecord(record: StudentRecord) {
         if (confirm('¿Estás seguro de eliminar este registro? Esta acción no se puede deshacer.')) {
             this.recordsService.delete(record.id).subscribe({

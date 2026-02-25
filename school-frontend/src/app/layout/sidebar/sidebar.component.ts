@@ -6,6 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
+import { ApiNotificationService, ApiNotification } from '../../core/services/api-notification.service';
+import { Subscription } from 'rxjs';
 
 @Component({
     selector: 'app-sidebar',
@@ -18,14 +21,17 @@ import { MatTooltipModule } from '@angular/material/tooltip';
         MatIconModule,
         MatButtonModule,
         MatTooltipModule,
-        MatBadgeModule
+        MatBadgeModule,
+        MatMenuModule
     ],
     templateUrl: './sidebar.component.html',
     styleUrls: ['./sidebar.component.scss']
 })
 export class SidebarComponent {
     isCollapsed = false;
-    unreadCount = 3; // Mock value for now
+    unreadCount = 0;
+    notifications: ApiNotification[] = [];
+    private subscriptions = new Subscription();
 
     navItems = [
         { label: 'Tablero', icon: 'dashboard', route: '/dashboard' },
@@ -41,12 +47,38 @@ export class SidebarComponent {
         { label: 'Registros', icon: 'description', route: '/records' }
     ];
 
+    constructor(private notificationService: ApiNotificationService) { }
+
+    ngOnInit() {
+        this.subscriptions.add(
+            this.notificationService.unreadCount$.subscribe(count => {
+                this.unreadCount = count;
+            })
+        );
+        this.subscriptions.add(
+            this.notificationService.notifications$.subscribe(notifs => {
+                this.notifications = notifs;
+            })
+        );
+        this.notificationService.loadNotifications();
+    }
+
+    ngOnDestroy() {
+        this.subscriptions.unsubscribe();
+    }
+
     toggleSidebar() {
         this.isCollapsed = !this.isCollapsed;
     }
 
-    toggleNotifications() {
-        console.log('Toggle notifications');
-        // Implement logic to show notifications panel or navigate
+    markAsRead(notification: ApiNotification) {
+        if (!notification.isRead) {
+            this.notificationService.markAsRead(notification.id).subscribe();
+        }
+    }
+
+    markAllAsRead(event: Event) {
+        event.stopPropagation();
+        this.notificationService.markAllAsRead().subscribe();
     }
 }
