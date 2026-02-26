@@ -72,6 +72,14 @@ export class GradingComponent implements OnInit {
     loadingGlobal = false;
     globalFiltersForm: FormGroup;
 
+    // Importación desde Excel
+    importLoading = false;
+    importErrors: string[] = [];
+    importWarnings: string[] = [];
+    importPreview: any[] = [];
+    showImportResults = false;
+    importSummary = { total: 0, matched: 0, notFound: 0, invalid: 0 };
+
     constructor(
         private fb: FormBuilder,
         private evaluationsService: EvaluationsService,
@@ -781,6 +789,300 @@ export class GradingComponent implements OnInit {
         if (level.includes('Bajo')) return 'bajo';
         return 'insuficiente';
     }
+
+    // ─── IMPORTACIÓN DESDE EXCEL ───────────────────────────────────────────────
+
+    /**
+     * Descarga una plantilla Excel lista para rellenar con calificaciones.
+     * La plantilla incluye los estudiantes actuales cargados en la tabla.
+     */
+    downloadImportTemplate() {
+        if (this.students.length === 0) {
+            this.snackBar.open('Primero carga los estudiantes (selecciona Materia y Evaluación)', 'OK', { duration: 4000 });
+            return;
+        }
+
+        const subjectName = this.getSelectedSubjectName() || 'Materia';
+        const evaluationName = this.getSelectedEvaluationName() || 'Evaluacion';
+
+        // Instrucciones en las primeras filas
+        const instrucciones = [
+            ['PLANTILLA DE IMPORTACIÓN DE CALIFICACIONES'],
+            [`Materia: ${subjectName}`],
+            [`Evaluación: ${evaluationName}`],
+            [''],
+            ['INSTRUCCIONES:'],
+            ['  1. No modifiques las columnas "No." ni "Estudiante"'],
+            ['  2. Ingresa la calificación en la columna "Calificación" (valores de 0 a 100)'],
+            ['  3. La columna "Retroalimentación" es opcional'],
+            ['  4. Deja "Calificación" vacía para omitir a un estudiante'],
+            ['  5. Guarda el archivo y súbelo con el botón "Importar desde Excel"'],
+            [''],
+        ];
+
+        // Datos con los estudiantes actuales
+        const datos = this.students.map((s, i) => ({
+            'No.': i + 1,
+            'Estudiante': s.studentName || s.fullName || '',
+            'Calificación': s.score !== null && s.score !== undefined ? s.score : '',
+            'Retroalimentación': s.feedback || ''
+        }));
+
+        const ws: XLSX.WorkSheet = XLSX.utils.aoa_to_sheet(instrucciones);
+
+        // Agregar datos a partir de la fila 12
+        XLSX.utils.sheet_add_json(ws, datos, { origin: 'A12', skipHeader: false });
+
+        // Anchos de columna
+        ws['!cols'] = [{ wch: 6 }, { wch: 35 }, { wch: 15 }, { wch: 45 }];
+
+        const wb: XLSX.WorkBook = { Sheets: { 'Calificaciones': ws }, SheetNames: ['Calificaciones'] };
+        const fileName = `Plantilla_Calificaciones_${subjectName}_${evaluationName}.xlsx`;
+        XLSX.writeFile(wb, fileName);
+
+        this.notificationService.success('Plantilla descargada. Rellénala y súbela para importar.');
+    }
+
+    /**
+     * Abre el selector de archivo para importar Excel.
+     */
+    triggerFileImport() {
+        if (this.students.length === 0) {
+            this.snackBar.open('Primero carga los estudiantes (selecciona Materia y Evaluación)', 'OK', { duration: 4000 });
+            return;
+        }
+        const input = document.getElementById('excelImportInput') as HTMLInputElement;
+        if (input) {
+            input.value = ''; // reset para permitir reimportar el mismo archivo
+            input.click();
+        }
+    }
+
+    /**
+     * Manejador del evento change en el input file.
+     * Parsea el Excel, valida las calificaciones y las mapea a los estudiantes.
+     */
+    onFileImport(event: Event) {
+        const input = event.target as HTMLInputElement;
+        if (!input.files || input.files.length === 0) return;
+
+        const file = input.files[0];
+
+        // Validar extensión
+        if (!file.name.match(/\.(xlsx|xls|csv)$/i)) {
+            this.snackBar.open('Formato no válido. Usa archivos .xlsx, .xls o .csv', 'OK', { duration: 4000 });
+            return;
+        }
+
+        this.importLoading = true;
+        this.importErrors = [];
+        this.importWarnings = [];
+        this.importPreview = [];
+        this.showImportResults = false;
+        this.importSummary = { total: 0, matched: 0, notFound: 0, invalid: 0 };
+
+        const reader = new FileReader();
+        reader.onload = (e: any) => {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const wb = XLSX.read(data, { type: 'array' });
+                const wsName = wb.SheetNames[0];
+                const ws = wb.Sheets[wsName];
+
+                // Convertir a array de arrays para detectar encabezados dinámicamente
+                const rawRows: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+                // ── Detectar fila de encabezados ──────────────────────────────
+                // Buscar la primera fila que contenga "Estudiante" (case-insensitive)
+                let headerRowIndex = -1;
+                let colIndexes: { no: number; name: number; score: number; feedback: number } | null = null;
+
+                for (let r = 0; r < rawRows.length; r++) {
+                    const row = rawRows[r].map((c: any) => String(c).trim().toLowerCase());
+                    const nameIdx = row.findIndex((c: string) =>
+                        c === 'estudiante' || c === 'nombre' || c === 'alumno' || c === 'student'
+                    );
+                    if (nameIdx !== -1) {
+                        headerRowIndex = r;
+                        const scoreIdx = row.findIndex((c: string) =>
+                            c === 'calificación' || c === 'calificacion' || c === 'nota' ||
+                            c === 'score' || c === 'grade' || c === 'puntaje' || c === 'puntuación'
+                        );
+                        const feedbackIdx = row.findIndex((c: string) =>
+                            c === 'retroalimentación' || c === 'retroalimentacion' ||
+                            c === 'comentarios' || c === 'feedback' || c === 'observaciones'
+                        );
+                        const noIdx = row.findIndex((c: string) => c === 'no.' || c === 'no' || c === '#');
+
+                        colIndexes = {
+                            no: noIdx,
+                            name: nameIdx,
+                            score: scoreIdx,
+                            feedback: feedbackIdx
+                        };
+                        break;
+                    }
+                }
+
+                if (headerRowIndex === -1 || !colIndexes) {
+                    this.importErrors.push('No se encontró la columna "Estudiante" en el archivo. Verifica que uses la plantilla correcta.');
+                    this.importLoading = false;
+                    this.showImportResults = true;
+                    return;
+                }
+
+                if (colIndexes.score === -1) {
+                    this.importErrors.push('No se encontró la columna "Calificación" en el archivo. Verifica que uses la plantilla correcta.');
+                    this.importLoading = false;
+                    this.showImportResults = true;
+                    return;
+                }
+
+                // ── Procesar filas de datos ───────────────────────────────────
+                const dataRows = rawRows.slice(headerRowIndex + 1).filter(row =>
+                    row.some((c: any) => String(c).trim() !== '')
+                );
+
+                this.importSummary.total = dataRows.length;
+
+                const preview: any[] = [];
+                const errors: string[] = [];
+                const warnings: string[] = [];
+
+                dataRows.forEach((row, rowNum) => {
+                    const excelRow = headerRowIndex + rowNum + 2; // número real en el archivo
+                    const rawName = String(row[colIndexes!.name] ?? '').trim();
+                    const rawScore = row[colIndexes!.score];
+                    const rawFeedback = colIndexes!.feedback !== -1 ? String(row[colIndexes!.feedback] ?? '').trim() : '';
+
+                    // Omitir filas sin nombre
+                    if (!rawName) return;
+
+                    // Omitir filas sin calificación (el docente las dejó en blanco a propósito)
+                    if (rawScore === '' || rawScore === null || rawScore === undefined) {
+                        warnings.push(`Fila ${excelRow}: "${rawName}" — Calificación vacía, se omite.`);
+                        this.importSummary.notFound++;
+                        return;
+                    }
+
+                    // Validar que la calificación sea numérica
+                    const score = parseFloat(String(rawScore).replace(',', '.'));
+                    if (isNaN(score)) {
+                        errors.push(`Fila ${excelRow}: "${rawName}" — Calificación "${rawScore}" no es un número válido.`);
+                        this.importSummary.invalid++;
+                        return;
+                    }
+
+                    // Validar rango
+                    if (score < 0 || score > 100) {
+                        errors.push(`Fila ${excelRow}: "${rawName}" — Calificación ${score} fuera de rango (0-100).`);
+                        this.importSummary.invalid++;
+                        return;
+                    }
+
+                    // ── Buscar estudiante en la lista cargada ─────────────────
+                    // Normalizar: quitar tildes, mayúsculas y espacios extra
+                    const normalize = (s: string) =>
+                        s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+
+                    const normalizedImport = normalize(rawName);
+                    const matched = this.students.find(s => {
+                        const sName = s.studentName || s.fullName || '';
+                        return normalize(sName) === normalizedImport;
+                    });
+
+                    if (!matched) {
+                        // Intentar coincidencia parcial (apellido o primer nombre)
+                        const partialMatch = this.students.find(s => {
+                            const sName = normalize(s.studentName || s.fullName || '');
+                            return sName.includes(normalizedImport) || normalizedImport.includes(sName);
+                        });
+
+                        if (partialMatch) {
+                            warnings.push(`Fila ${excelRow}: "${rawName}" coincidió parcialmente con "${partialMatch.studentName || partialMatch.fullName}". Se aplicará si no hay ambigüedad.`);
+                            preview.push({ student: partialMatch, score, feedback: rawFeedback, matched: 'partial', excelName: rawName });
+                            this.importSummary.matched++;
+                        } else {
+                            errors.push(`Fila ${excelRow}: "${rawName}" — Estudiante no encontrado en la lista actual.`);
+                            this.importSummary.notFound++;
+                        }
+                        return;
+                    }
+
+                    preview.push({ student: matched, score, feedback: rawFeedback, matched: 'exact', excelName: rawName });
+                    this.importSummary.matched++;
+                });
+
+                this.importErrors = errors;
+                this.importWarnings = warnings;
+                this.importPreview = preview;
+                this.showImportResults = true;
+
+                if (errors.length === 0 && preview.length > 0) {
+                    // Sin errores críticos: aplicar automáticamente
+                    this.applyImportedGrades();
+                } else if (preview.length > 0) {
+                    // Hay errores pero también datos válidos: informar y aplicar los válidos
+                    this.applyImportedGrades();
+                    this.snackBar.open(
+                        `Importados ${preview.length} registros. ${errors.length} con errores (ver detalle abajo).`,
+                        'OK',
+                        { duration: 6000 }
+                    );
+                } else {
+                    this.snackBar.open('No se encontraron datos válidos para importar.', 'OK', { duration: 5000 });
+                }
+
+            } catch (err) {
+                console.error('Error al leer el archivo Excel:', err);
+                this.importErrors = ['Error al leer el archivo. Asegúrate de que sea un Excel válido (.xlsx, .xls).'];
+                this.showImportResults = true;
+            }
+            this.importLoading = false;
+        };
+
+        reader.onerror = () => {
+            this.importErrors = ['No se pudo leer el archivo. Inténtalo de nuevo.'];
+            this.importLoading = false;
+            this.showImportResults = true;
+        };
+
+        reader.readAsArrayBuffer(file);
+    }
+
+    /**
+     * Aplica las calificaciones del preview a gradingData y opcionalmente las guarda.
+     */
+    applyImportedGrades() {
+        if (this.importPreview.length === 0) return;
+
+        this.importPreview.forEach(item => {
+            item.student.score = item.score;
+            item.student.feedback = item.feedback;
+            item.student.status = item.score === 0 ? 'not-submitted' : 'graded';
+            item.student.notSubmitted = item.score === 0;
+        });
+
+        this.gradingData = [...this.students]; // Forzar actualización de tabla
+
+        this.snackBar.open(
+            `✅ ${this.importPreview.length} calificaciones importadas. Revisa y presiona "Guardar Calificaciones".`,
+            'OK',
+            { duration: 5000 }
+        );
+    }
+
+    /**
+     * Cierra el panel de resultados de importación.
+     */
+    closeImportResults() {
+        this.showImportResults = false;
+        this.importErrors = [];
+        this.importWarnings = [];
+        this.importPreview = [];
+    }
+
+    // ─── FIN IMPORTACIÓN DESDE EXCEL ───────────────────────────────────────────
 
     exportToExcel() {
         if (this.currentView === 'grading') {

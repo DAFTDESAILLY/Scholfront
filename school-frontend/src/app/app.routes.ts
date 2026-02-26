@@ -52,6 +52,10 @@ export const routes: Routes = [
             {
                 path: 'profile',
                 loadChildren: () => import('./features/profile/profile.routes').then(m => m.PROFILE_ROUTES)
+            },
+            {
+                path: 'planning',
+                loadChildren: () => import('./features/planning/planning.routes').then(m => m.PLANNING_ROUTES)
             }
         ]
     }

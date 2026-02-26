@@ -1,0 +1,276 @@
+<div class="planning-editor">
+    <div class="toolbar">
+        <button (click)="clearDraftAndGoBack()" class="btn btn-link">
+            <i class="icon-arrow-left"></i> Volver a Planeaciones
+        </button>
+
+        <div class="toolbar-center">
+            <span *ngIf="saving" class="status saving">
+                Guardando...
+            </span>
+            <span *ngIf="!saving && lastSaved" class="status saved">
+                Guardado {{ lastSaved | date:'short' }}
+            </span>
+            <span *ngIf="!saving && !lastSaved" class="status">
+                Edición en curso
+            </span>
+        </div>
+
+        <div class="toolbar-right">
+            <button (click)="manualSave()" class="btn btn-secondary" [disabled]="saving">
+                Guardar
+            </button>
+            <button (click)="exportPdf()" class="btn btn-primary" [disabled]="!planning.id">
+                Exportar PDF
+            </button>
+            <button (click)="exportDocx()" class="btn btn-primary" [disabled]="!planning.id">
+                Exportar Word
+            </button>
+        </div>
+    </div>
+
+    <div class="editor-container">
+        <!-- 1. IDENTIFICACIÓN Y DATOS GENERALES -->
+        <div class="panel">
+            <h2 class="panel-title">1. Datos Generales de la Planeación</h2>
+
+            <div class="form-group">
+                <label>Título de la Planeación (Interno):</label>
+                <input type="text" [(ngModel)]="planning.titulo" class="form-control"
+                    placeholder="Ej: Semana del 23 al 27 de febrero" (change)="triggerAutoSave()" />
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Fecha inicio:</label>
+                    <input type="date" [(ngModel)]="planning.fecha_inicio" class="form-control"
+                        (change)="onDatesChanged()" />
+                </div>
+                <div class="form-group">
+                    <label>Fecha fin:</label>
+                    <input type="date" [(ngModel)]="planning.fecha_fin" class="form-control"
+                        (change)="onDatesChanged()" />
+                </div>
+            </div>
+
+        </div>
+
+        <!-- LOOP MATERIAS -->
+        <ng-container *ngFor="let materia of planning.contenido.materias; let mIndex = index">
+
+            <div class="materia-separator">
+                <div class="materia-separator-header">
+                    <h2>Materia #{{mIndex + 1}}: {{materia.nombre || 'Sin nombre'}}</h2>
+                    <button class="btn btn-sm btn-danger" *ngIf="planning.contenido.materias!.length > 1"
+                        (click)="removeMateria(mIndex)">
+                        <i class="icon-trash"></i> Eliminar Materia
+                    </button>
+                </div>
+                <div class="form-group mt-3">
+                    <label>Nombre de la Materia:</label>
+                    <input type="text" [(ngModel)]="materia.nombre" class="form-control"
+                        placeholder="Ej: Matemáticas, Español, Artes" (change)="triggerAutoSave()" />
+                </div>
+
+                <!-- NUEVOS DATOS MOVIDOS AQUI -->
+                <div class="form-row mt-3">
+                    <div class="form-group">
+                        <label>Metodología a desarrollar:</label>
+                        <input type="text" [(ngModel)]="materia.metodologia" class="form-control"
+                            placeholder="Ej: STEAM, ABP, etc." (change)="triggerAutoSave()" />
+                    </div>
+                    <div class="form-group">
+                        <label>Proyecto:</label>
+                        <input type="text" [(ngModel)]="materia.proyecto" class="form-control"
+                            placeholder="Ej: Divido conjunto en mitades" (change)="triggerAutoSave()" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Propósitos de grado:</label>
+                    <textarea [(ngModel)]="materia.propositos" class="form-control" rows="2"
+                        (change)="triggerAutoSave()"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Problemática:</label>
+                    <textarea [(ngModel)]="materia.problematica" class="form-control" rows="2"
+                        (change)="triggerAutoSave()"></textarea>
+                </div>
+            </div>
+
+            <!-- 2. CAMPO FORMATIVO -->
+            <div class="panel">
+                <h2 class="panel-title">2. Campo Formativo - {{materia.nombre || 'Materia'}}</h2>
+
+                <div class="form-group">
+                    <label>Campo Formativo Primario:</label>
+                    <input type="text" [(ngModel)]="materia.campo_formativo.nombre" class="form-control"
+                        placeholder="Ej: Lenguajes, Saberes, Integrado" (change)="triggerAutoSave()" />
+                </div>
+
+                <div class="form-row grid-2-columns">
+                    <div class="form-group">
+                        <label>Contenidos:</label>
+                        <textarea [(ngModel)]="materia.campo_formativo.contenidos" class="form-control" rows="4"
+                            (change)="triggerAutoSave()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Procesos de Desarrollo de Aprendizaje (PDA):</label>
+                        <textarea [(ngModel)]="materia.campo_formativo.procesos_desarrollo" class="form-control"
+                            rows="4" (change)="triggerAutoSave()"></textarea>
+                    </div>
+                </div>
+
+                <div class="form-row grid-2-columns">
+                    <div class="form-group">
+                        <label>Ejes Articuladores:</label>
+                        <textarea [(ngModel)]="materia.campo_formativo.ejes_articuladores" class="form-control" rows="3"
+                            placeholder="Ej: • Pensamiento crítico • Inclusión" (change)="triggerAutoSave()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Libros de Texto Gratuito (Vinculación):</label>
+                        <textarea [(ngModel)]="materia.campo_formativo.libros_texto" class="form-control" rows="3"
+                            (change)="triggerAutoSave()"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. PARTICULARIDADES DE LA METODOLOGÍA (DÍAS) -->
+            <div class="panel">
+                <h2 class="panel-title">3. Desarrollo Semanal - {{materia.nombre || 'Materia'}}</h2>
+
+                <div class="day-card" *ngFor="let dia of materia.dias; let dIndex = index">
+                    <div class="day-header">
+                        <h3>Día {{dIndex+1}}: {{dia.dia_semana}}</h3>
+                        <button class="btn btn-sm btn-danger"
+                            (click)="removeDayFromMateria(mIndex, dIndex)">Quitar</button>
+                    </div>
+
+                    <div class="form-row grid-3-auto">
+                        <div class="form-group">
+                            <label>Fecha:</label>
+                            <input type="date" [(ngModel)]="dia.fecha" class="form-control"
+                                (change)="triggerAutoSave()" />
+                        </div>
+                        <div class="form-group">
+                            <label>Día (Texto):</label>
+                            <select [(ngModel)]="dia.dia_semana" class="form-select" (change)="triggerAutoSave()">
+                                <option *ngFor="let mDia of diasSemana" [value]="mDia">{{mDia}}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tiempo:</label>
+                            <input type="text" [(ngModel)]="dia.tiempo" class="form-control" placeholder="Ej: 1:30 hrs"
+                                (change)="triggerAutoSave()" />
+                        </div>
+                    </div>
+
+                    <div class="form-row grid-2-columns">
+                        <div class="form-group">
+                            <label>Tarea:</label>
+                            <textarea [(ngModel)]="dia.tarea" class="form-control" rows="3"
+                                placeholder="Tarea a asignar..." (change)="triggerAutoSave()"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Actividades extra (Calculo mental, Lectura, etc):</label>
+                            <textarea [(ngModel)]="dia.actividades_extra" class="form-control" rows="3"
+                                placeholder="Calculo mental: Ejercicios sumas..."
+                                (change)="triggerAutoSave()"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Sugerencias Didácticas (Inicio, Desarrollo, Cierre):</label>
+                        <textarea [(ngModel)]="dia.sugerencias_didacticas" class="form-control" rows="6"
+                            placeholder="Escriba aquí los momentos de la lección detalladamente."
+                            (change)="triggerAutoSave()"></textarea>
+                    </div>
+
+                    <div class="form-group mt-5">
+                        <label>Observaciones:</label>
+                        <textarea [(ngModel)]="dia.observaciones" class="form-control" rows="2"
+                            (change)="triggerAutoSave()"></textarea>
+                    </div>
+                </div>
+
+                <button class="btn btn-outline-primary mt-3" (click)="addDayToMateria(mIndex)">+ Agregar Día a
+                    {{materia.nombre || 'esta materia'}}</button>
+            </div>
+
+            <!-- 4. EVALUACIÓN FORMATIVA Y MATERIALES -->
+            <div class="panel">
+                <h2 class="panel-title">4. Evaluación y Materiales - {{materia.nombre || 'Materia'}}</h2>
+
+                <div class="grid-3-columns">
+                    <div class="form-group">
+                        <label>Indicadores (Evaluación):</label>
+                        <textarea [(ngModel)]="materia.evaluacion.indicadores" class="form-control" rows="3"
+                            (change)="triggerAutoSave()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Momentos (Evaluación):</label>
+                        <textarea [(ngModel)]="materia.evaluacion.momentos" class="form-control" rows="3"
+                            (change)="triggerAutoSave()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Herramientas (Evaluación):</label>
+                        <textarea [(ngModel)]="materia.evaluacion.herramientas" class="form-control" rows="3"
+                            (change)="triggerAutoSave()"></textarea>
+                    </div>
+                </div>
+
+                <div class="grid-2-columns mt-4">
+                    <div class="form-group">
+                        <label>Materiales y recursos didácticos:</label>
+                        <textarea [(ngModel)]="materia.materiales" class="form-control" rows="3"
+                            (change)="triggerAutoSave()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Relación entre campos formativos:</label>
+                        <textarea [(ngModel)]="materia.relacion_campos" class="form-control" rows="3"
+                            (change)="triggerAutoSave()"></textarea>
+                    </div>
+                </div>
+
+                <div class="form-group mt-4 mb-4">
+                    <label>Ajustes razonables:</label>
+                    <textarea [(ngModel)]="materia.ajustes_razonables" class="form-control" rows="3"
+                        (change)="triggerAutoSave()"></textarea>
+                </div>
+            </div>
+
+        </ng-container>
+
+        <!-- AGREGAR NUEVA MATERIA AL ARCHIVO COMPLETO -->
+        <div class="panel" style="text-align: center; background-color: #f1f8fc; border: 2px dashed #4a90e2;">
+            <p>Puedes agregar otra materia (Ej: Artes, Matemáticas) para documentarla dentro de este mismo archivo de
+                planeación.</p>
+            <button class="btn btn-primary" style="font-size: 1.1em; padding: 10px 30px;" (click)="addMateria()">
+                + Agregar Nueva Materia
+            </button>
+        </div>
+
+        <!-- 5. FIRMAS -->
+        <div class="panel" *ngIf="planning.contenido.firmas">
+            <h2 class="panel-title">5. Firmas (Aplica para todo el documento)</h2>
+            <div class="grid-3-columns">
+                <div class="form-group">
+                    <label>Elaborado por (Docente):</label>
+                    <input type="text" [(ngModel)]="planning.contenido.firmas.docente" class="form-control"
+                        (change)="triggerAutoSave()" />
+                </div>
+                <div class="form-group">
+                    <label>Vo. Bo. Directora Escolar:</label>
+                    <input type="text" [(ngModel)]="planning.contenido.firmas.directora" class="form-control"
+                        (change)="triggerAutoSave()" />
+                </div>
+                <div class="form-group">
+                    <label>Vo. Bo. Área Académica:</label>
+                    <input type="text" [(ngModel)]="planning.contenido.firmas.academica" class="form-control"
+                        (change)="triggerAutoSave()" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

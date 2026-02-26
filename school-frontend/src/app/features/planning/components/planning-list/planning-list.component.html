@@ -1,0 +1,85 @@
+<div class="planning-list-container">
+    <div class="header">
+        <h1>Mis Planeaciones</h1>
+        <button routerLink="/planning/new" class="btn btn-primary btn-icon">
+            <span class="material-icons">add</span> Nueva Planeación
+        </button>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filters card-v2">
+        <div class="filter-group">
+            <label>Fecha inicio</label>
+            <input type="date" [(ngModel)]="filters.fecha_inicio" class="input-styled" />
+        </div>
+        <div class="filter-group">
+            <label>Fecha fin</label>
+            <input type="date" [(ngModel)]="filters.fecha_fin" class="input-styled" />
+        </div>
+        <div class="filter-group">
+            <label>Buscar</label>
+            <input type="text" [(ngModel)]="filters.search" placeholder="Título, materia..."
+                class="input-styled search-input" />
+        </div>
+        <div class="filter-actions">
+            <button (click)="applyFilters()" class="btn btn-secondary btn-icon">
+                <span class="material-icons">search</span> Buscar
+            </button>
+            <button (click)="clearFilters()" class="btn btn-link">Limpiar</button>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="loading-state">
+        <span class="material-icons spin">autorenew</span>
+        <p>Cargando planeaciones...</p>
+    </div>
+
+    <!-- Lista de planeaciones -->
+    <div *ngIf="!loading && plannings.length === 0" class="empty-state">
+        <span class="material-icons">folder_open</span>
+        <p>No tienes planeaciones aún. ¡Crea tu primera planeación!</p>
+    </div>
+
+    <div *ngIf="!loading && plannings.length > 0" class="planning-grid">
+        <div *ngFor="let planning of plannings" class="planning-card card-v2 card-clickable">
+            <div class="card-header">
+                <h3>{{ planning.titulo }}</h3>
+                <span class="badge date-badge">
+                    <span class="material-icons">event</span>
+                    {{ planning.fecha_inicio }} - {{ planning.fecha_fin }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="info-row" *ngIf="planning.materia">
+                    <span class="material-icons text-primary">book</span>
+                    <span><strong>Materia:</strong> {{ planning.materia.name }}</span>
+                </div>
+                <div class="info-row" *ngIf="planning.grupo">
+                    <span class="material-icons text-secondary">group</span>
+                    <span><strong>Grupo:</strong> {{ planning.grupo.name }}</span>
+                </div>
+                <div class="info-row" *ngIf="planning.proyecto">
+                    <span class="material-icons text-accent">assignment</span>
+                    <span><strong>Proyecto:</strong> {{ planning.proyecto }}</span>
+                </div>
+            </div>
+            <div class="card-actions">
+                <button [routerLink]="['/planning/edit', planning.id]" class="btn btn-sm btn-primary btn-icon"
+                    title="Editar">
+                    <span class="material-icons">edit</span>
+                </button>
+                <button (click)="exportPdf(planning.id!)" class="btn btn-sm btn-info btn-icon" title="Exportar a PDF">
+                    <span class="material-icons">picture_as_pdf</span>
+                </button>
+                <button (click)="exportDocx(planning.id!)" class="btn btn-sm btn-accent btn-icon"
+                    title="Exportar a Word">
+                    <span class="material-icons">description</span>
+                </button>
+                <button (click)="deletePlanning(planning.id!)" class="btn btn-sm btn-danger btn-icon" title="Eliminar">
+                    <span class="material-icons">delete</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

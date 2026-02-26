@@ -11,6 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatCardModule } from '@angular/material/card';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { SubjectsService } from '../../../../core/services/subjects.service';
 import { Subject } from '../../../../core/models/subject.model';
 import { NotificationService } from '../../../../core/services/notification.service';
@@ -35,7 +36,8 @@ import { SubjectScaleDialogComponent } from '../components/subject-scale-dialog/
         MatSelectModule,
         MatChipsModule,
         MatCardModule,
-        MatDialogModule
+        MatDialogModule,
+        MatTooltipModule
     ],
     templateUrl: './subject-list.component.html',
     styleUrls: ['./subject-list.component.scss']

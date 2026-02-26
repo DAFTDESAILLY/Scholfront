@@ -1,62 +1,96 @@
-<div class="periods-container">
-    <div class="header">
-        <div class="title-row">
-            <h2>Periodos Académicos</h2>
-            <app-help-icon
-                message="Administra los ciclos escolares (semestres, trimestres) y sus fechas de vigencia."></app-help-icon>
+<div class="plan-container">
+    <!-- Header -->
+    <div class="plan-header">
+        <div class="plan-title">
+            <div class="plan-title-icon"><mat-icon>date_range</mat-icon></div>
+            <div>
+                <h2>Periodos Académicos</h2>
+                <span class="plan-subtitle">Gestiona los ciclos y vigencias del año escolar</span>
+            </div>
+            <app-help-icon message="Administra los ciclos escolares (semestres, trimestres) y sus fechas de vigencia."></app-help-icon>
         </div>
-        <button mat-raised-button color="primary" routerLink="new">
-            <mat-icon>add</mat-icon> Crear Periodo
+        <button mat-flat-button class="plan-add-btn" routerLink="new">
+            <mat-icon>add</mat-icon> Nuevo Periodo
         </button>
     </div>
 
-    <div class="mat-elevation-z8 table-container">
-        <table mat-table [dataSource]="dataSource" matSort>
-
-            <ng-container matColumnDef="type">
-                <th mat-header-cell *matHeaderCellDef mat-sort-header> Tipo </th>
-                <td mat-cell *matCellDef="let row">
-                    {{ row.type === 'semester' ? 'Semestre' : (row.type === 'quarter' ? 'Cuatrimestre' : (row.type ===
-                    'annual' ? 'Anual' : row.type)) }}
-                </td>
-            </ng-container>
-
-            <ng-container matColumnDef="startDate">
-                <th mat-header-cell *matHeaderCellDef mat-sort-header> Fecha Inicio </th>
-                <td mat-cell *matCellDef="let row"> {{row.startDate | date}} </td>
-            </ng-container>
-
-            <ng-container matColumnDef="endDate">
-                <th mat-header-cell *matHeaderCellDef mat-sort-header> Fecha Fin </th>
-                <td mat-cell *matCellDef="let row"> {{row.endDate | date}} </td>
-            </ng-container>
-
-            <ng-container matColumnDef="status">
-                <th mat-header-cell *matHeaderCellDef mat-sort-header> Estado </th>
-                <td mat-cell *matCellDef="let row">
-                    <span class="status-badge" [ngClass]="row.status">
-                        {{ row.status === 'active' ? 'Activo' : (row.status === 'inactive' ? 'Inactivo' : (row.status
-                        === 'planned' ? 'Planificado' : (row.status === 'closed' ? 'Cerrado' : row.status))) }}
-                    </span>
-                </td>
-            </ng-container>
-
-            <ng-container matColumnDef="actions">
-                <th mat-header-cell *matHeaderCellDef> Acciones </th>
-                <td mat-cell *matCellDef="let row">
-                    <button mat-icon-button color="primary" [routerLink]="[row.id, 'edit']" matTooltip="Editar">
-                        <mat-icon>edit</mat-icon>
-                    </button>
-                    <button mat-icon-button color="warn" (click)="deletePeriod(row.id)" matTooltip="Eliminar">
-                        <mat-icon>delete</mat-icon>
-                    </button>
-                </td>
-            </ng-container>
-
-            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-        </table>
-
-        <mat-paginator [pageSizeOptions]="[5, 10, 25]" aria-label="Seleccionar página de periodos"></mat-paginator>
+    <!-- Buscador -->
+    <div class="plan-search-bar">
+        <mat-icon>search</mat-icon>
+        <input #searchInput (keyup)="applyFilter($event)" placeholder="Buscar por tipo, estado..." />
+        <button mat-icon-button *ngIf="searchInput.value" (click)="searchInput.value=''; dataSource.filter=''">
+            <mat-icon>close</mat-icon>
+        </button>
     </div>
+
+    <!-- Tabla -->
+    <mat-card class="plan-table-card">
+        <div class="plan-table-wrap">
+            <table mat-table [dataSource]="dataSource" matSort class="plan-table">
+
+                <ng-container matColumnDef="type">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>Tipo</th>
+                    <td mat-cell *matCellDef="let row">
+                        <div class="period-type-cell">
+                            <span class="period-icon">
+                                <mat-icon>{{ row.type === 'semester' ? 'looks_two' : row.type === 'quarter' ? 'looks_4' : 'calendar_today' }}</mat-icon>
+                            </span>
+                            <span class="period-type-label">
+                                {{ row.type === 'semester' ? 'Semestre' : row.type === 'quarter' ? 'Cuatrimestre' : row.type === 'annual' ? 'Anual' : row.type }}
+                            </span>
+                        </div>
+                    </td>
+                </ng-container>
+
+                <ng-container matColumnDef="startDate">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>Inicio</th>
+                    <td mat-cell *matCellDef="let row">
+                        <span class="date-badge">{{ row.startDate | date:'dd/MM/yyyy' }}</span>
+                    </td>
+                </ng-container>
+
+                <ng-container matColumnDef="endDate">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>Fin</th>
+                    <td mat-cell *matCellDef="let row">
+                        <span class="date-badge end">{{ row.endDate | date:'dd/MM/yyyy' }}</span>
+                    </td>
+                </ng-container>
+
+                <ng-container matColumnDef="status">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+                    <td mat-cell *matCellDef="let row">
+                        <span class="status-chip" [class]="'status-' + row.status">
+                            <mat-icon>{{ row.status === 'active' ? 'radio_button_checked' : row.status === 'planned' ? 'schedule' : 'radio_button_unchecked' }}</mat-icon>
+                            {{ row.status === 'active' ? 'Activo' : row.status === 'planned' ? 'Planificado' : row.status === 'closed' ? 'Cerrado' : 'Inactivo' }}
+                        </span>
+                    </td>
+                </ng-container>
+
+                <ng-container matColumnDef="actions">
+                    <th mat-header-cell *matHeaderCellDef></th>
+                    <td mat-cell *matCellDef="let row">
+                        <div class="plan-actions">
+                            <button mat-icon-button [routerLink]="[row.id, 'edit']" matTooltip="Editar" class="act-edit">
+                                <mat-icon>edit</mat-icon>
+                            </button>
+                            <button mat-icon-button (click)="deletePeriod(row.id)" matTooltip="Eliminar" class="act-del">
+                                <mat-icon>delete_outline</mat-icon>
+                            </button>
+                        </div>
+                    </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="plan-row"></tr>
+
+                <tr class="mat-row" *matNoDataRow>
+                    <td class="mat-cell no-data-row" colspan="5">
+                        <mat-icon>event_busy</mat-icon>
+                        <span>No se encontraron periodos</span>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <mat-paginator [pageSizeOptions]="[5, 10, 25]" showFirstLastButtons></mat-paginator>
+    </mat-card>
 </div>

@@ -43,6 +43,7 @@ export class SidebarComponent {
         { label: 'Asistencia', icon: 'event_available', route: '/evaluations/attendance' },
         { label: 'Evaluaciones', icon: 'assignment', route: '/evaluations/definitions' },
         { label: 'Calificaciones', icon: 'grade', route: '/evaluations/grading' },
+        { label: 'Planeación', icon: 'edit_calendar', route: '/planning' },
         { label: 'Consentimientos', icon: 'privacy_tip', route: '/consents' },
         { label: 'Registros', icon: 'description', route: '/records' }
     ];

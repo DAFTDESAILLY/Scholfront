@@ -1,153 +1,121 @@
-<div class="subjects-container">
+<div class="plan-container">
     <!-- Header -->
-    <div class="header">
-        <div class="title-row">
-            <h2>Gestión de Materias</h2>
+    <div class="plan-header">
+        <div class="plan-title">
+            <div class="plan-title-icon"><mat-icon>menu_book</mat-icon></div>
+            <div>
+                <h2>Materias</h2>
+                <span class="plan-subtitle">Catálogo de materias por grupo y nivel</span>
+            </div>
             <app-help-icon message="Catálogo de materias disponibles por grupo y nivel educativo."></app-help-icon>
         </div>
-        <button mat-raised-button color="primary" routerLink="new" class="add-button">
-            <mat-icon>library_add</mat-icon>
-            Nueva Materia
+        <button mat-flat-button class="plan-add-btn" routerLink="new">
+            <mat-icon>library_add</mat-icon> Nueva Materia
         </button>
     </div>
 
-    <!-- Tarjetas de estadísticas -->
-    <div class="stats-cards">
-        <mat-card class="stat-card total-card">
-            <mat-icon>menu_book</mat-icon>
-            <div class="stat-info">
-                <span class="stat-label">Total Materias</span>
-                <span class="stat-value">{{ getTotalSubjects() }}</span>
-            </div>
-        </mat-card>
-
-        <mat-card class="stat-card active-card">
-            <mat-icon>check_circle</mat-icon>
-            <div class="stat-info">
-                <span class="stat-label">Activas</span>
-                <span class="stat-value">{{ getActiveSubjects() }}</span>
-            </div>
-        </mat-card>
-
-        <mat-card class="stat-card inactive-card">
-            <mat-icon>cancel</mat-icon>
-            <div class="stat-info">
-                <span class="stat-label">Archivadas</span>
-                <span class="stat-value">{{ getArchivedSubjects() }}</span>
-            </div>
-        </mat-card>
+    <!-- Stats -->
+    <div class="plan-stats">
+        <div class="plan-stat">
+            <span class="plan-stat-value">{{ getTotalSubjects() }}</span>
+            <span class="plan-stat-label">Total</span>
+        </div>
+        <div class="plan-stat active">
+            <span class="plan-stat-value">{{ getActiveSubjects() }}</span>
+            <span class="plan-stat-label">Activas</span>
+        </div>
+        <div class="plan-stat archived">
+            <span class="plan-stat-value">{{ getArchivedSubjects() }}</span>
+            <span class="plan-stat-label">Archivadas</span>
+        </div>
     </div>
 
     <!-- Filtros -->
-    <mat-card class="filters-card">
-        <div class="filters-row">
-            <mat-form-field appearance="outline" class="filter-field">
-                <mat-label>Buscar Materia</mat-label>
-                <input matInput (keyup)="applyFilter($event)" placeholder="Nombre de materia" #input>
-                <mat-icon matPrefix>search</mat-icon>
-                <button mat-icon-button matSuffix *ngIf="input.value" (click)="clearFilter(input)">
-                    <mat-icon>close</mat-icon>
-                </button>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline" class="status-filter">
-                <mat-label>Estado</mat-label>
-                <mat-select (selectionChange)="filterByStatus($event.value)" [(value)]="selectedStatus">
-                    <mat-option value="all">Todas</mat-option>
-                    <mat-option value="active">Activas</mat-option>
-                    <mat-option value="archived">Archivadas</mat-option>
-                </mat-select>
-            </mat-form-field>
-
-            <button mat-raised-button (click)="refreshData()" class="refresh-button">
-                <mat-icon>refresh</mat-icon>
-                Actualizar
-            </button>
+    <div class="plan-filters">
+        <div class="plan-search-bar">
+            <mat-icon>search</mat-icon>
+            <input #input (keyup)="applyFilter($event)" placeholder="Buscar materia..." />
+            <button mat-icon-button *ngIf="input.value" (click)="clearFilter(input)"><mat-icon>close</mat-icon></button>
         </div>
-    </mat-card>
+        <div class="plan-status-filter">
+            <button mat-button [class.active-filter]="selectedStatus === 'all'"      (click)="filterByStatus('all')">Todas</button>
+            <button mat-button [class.active-filter]="selectedStatus === 'active'"   (click)="filterByStatus('active')">Activas</button>
+            <button mat-button [class.active-filter]="selectedStatus === 'archived'" (click)="filterByStatus('archived')">Archivadas</button>
+        </div>
+    </div>
 
-    <!-- Tabla mejorada -->
-    <mat-card class="table-card">
-        <div class="table-container" *ngIf="dataSource && dataSource.data.length > 0; else noData">
-            <table mat-table [dataSource]="dataSource" matSort class="subjects-table">
+    <!-- Tabla -->
+    <mat-card class="plan-table-card">
+        <div class="plan-table-wrap" *ngIf="dataSource && dataSource.data.length > 0; else noData">
+            <table mat-table [dataSource]="dataSource" matSort class="plan-table">
 
                 <ng-container matColumnDef="subject">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header> Materia </th>
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>Materia</th>
                     <td mat-cell *matCellDef="let row">
-                        <div class="subject-cell">
-                            <div class="subject-icon">
-                                <mat-icon>menu_book</mat-icon>
-                            </div>
-                            <div class="subject-info">
-                                <span class="subject-name">{{ row.name }}</span>
-                                <span class="subject-id">ID: {{ row.id }}</span>
+                        <div class="plan-name-cell">
+                            <span class="plan-avatar"><mat-icon>menu_book</mat-icon></span>
+                            <div>
+                                <span class="plan-name">{{ row.name }}</span>
+                                <span class="plan-id">ID: {{ row.id }}</span>
                             </div>
                         </div>
                     </td>
                 </ng-container>
 
                 <ng-container matColumnDef="teacher">
-                    <th mat-header-cell *matHeaderCellDef> Profesor </th>
+                    <th mat-header-cell *matHeaderCellDef>Profesor</th>
                     <td mat-cell *matCellDef="let row">
-                        <div class="teacher-cell" *ngIf="row.teacher">
+                        <div class="subject-ref" *ngIf="row.teacher; else noTeacher">
                             <mat-icon>person</mat-icon>
                             <span>{{ row.teacher.firstName }} {{ row.teacher.lastName }}</span>
                         </div>
-                        <span class="no-data" *ngIf="!row.teacher">Sin asignar</span>
+                        <ng-template #noTeacher><span class="plan-empty">Sin asignar</span></ng-template>
                     </td>
                 </ng-container>
 
                 <ng-container matColumnDef="status">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header> Estado </th>
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
                     <td mat-cell *matCellDef="let row">
-                        <mat-chip class="status-chip" [class.status-active]="row.status === 'active'"
-                            [class.status-inactive]="row.status === 'archived'">
-                            <mat-icon>{{ row.status === 'active' ? 'check_circle' : 'cancel' }}</mat-icon>
+                        <span class="status-chip" [class]="'status-' + row.status">
+                            <mat-icon>{{ row.status === 'active' ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
                             {{ row.status === 'active' ? 'Activa' : 'Archivada' }}
-                        </mat-chip>
+                        </span>
                     </td>
                 </ng-container>
 
                 <ng-container matColumnDef="actions">
-                    <th mat-header-cell *matHeaderCellDef> Acciones </th>
+                    <th mat-header-cell *matHeaderCellDef></th>
                     <td mat-cell *matCellDef="let row">
-                        <div class="actions-cell">
-                            <button mat-icon-button [routerLink]="[row.id, 'edit']" matTooltip="Editar"
-                                class="edit-btn">
+                        <div class="plan-actions">
+                            <button mat-icon-button [routerLink]="[row.id, 'edit']" matTooltip="Editar" class="act-edit">
                                 <mat-icon>edit</mat-icon>
                             </button>
-                            <button mat-icon-button (click)="openScaleDialog(row)" matTooltip="Configurar Escala"
-                                class="scale-btn">
+                            <button mat-icon-button (click)="openScaleDialog(row)" matTooltip="Configurar escala" class="act-scale">
                                 <mat-icon>tune</mat-icon>
                             </button>
-                            <button mat-icon-button (click)="deleteSubject(row.id)" matTooltip="Eliminar"
-                                class="delete-btn">
-                                <mat-icon>delete</mat-icon>
+                            <button mat-icon-button (click)="deleteSubject(row.id)" matTooltip="Eliminar" class="act-del">
+                                <mat-icon>delete_outline</mat-icon>
                             </button>
                         </div>
                     </td>
                 </ng-container>
 
                 <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="subject-row"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="plan-row"></tr>
             </table>
         </div>
 
         <ng-template #noData>
-            <div class="no-data">
+            <div class="plan-no-data">
                 <mat-icon>library_books</mat-icon>
                 <p>No se encontraron materias</p>
-                <p class="sub-text">{{ input.value ? 'Intenta con otro término de búsqueda' : 'Comienza creando una
-                    nueva materia' }}</p>
-                <button mat-raised-button color="primary" routerLink="new" *ngIf="!input.value">
-                    <mat-icon>library_add</mat-icon>
-                    Crear Primera Materia
+                <span>{{ input.value ? 'Intenta con otro término' : 'Crea la primera materia para comenzar' }}</span>
+                <button mat-flat-button class="plan-add-btn" routerLink="new" *ngIf="!input.value">
+                    <mat-icon>library_add</mat-icon> Crear Materia
                 </button>
             </div>
         </ng-template>
 
-        <mat-paginator [pageSizeOptions]="[10, 25, 50, 100]" showFirstLastButtons
-            aria-label="Seleccionar página de materias">
-        </mat-paginator>
+        <mat-paginator [pageSizeOptions]="[10, 25, 50, 100]" showFirstLastButtons></mat-paginator>
     </mat-card>
 </div>

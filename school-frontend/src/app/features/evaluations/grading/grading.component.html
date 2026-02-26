@@ -102,11 +102,138 @@
         </div>
         
         <div class="export-button-container">
-            <button mat-raised-button color="accent" (click)="exportToExcel()" class="export-button">
+            <!-- Input oculto para seleccionar archivo Excel -->
+            <input
+                type="file"
+                id="excelImportInput"
+                accept=".xlsx,.xls,.csv"
+                style="display:none"
+                (change)="onFileImport($event)"
+            />
+
+            <button mat-raised-button color="primary" (click)="downloadImportTemplate()"
+                    class="export-button" [disabled]="gradingData.length === 0"
+                    matTooltip="Descarga la plantilla con los estudiantes actuales para rellenar calificaciones">
+                <mat-icon>file_download</mat-icon>
+                Descargar Plantilla
+            </button>
+
+            <button mat-raised-button color="accent" (click)="triggerFileImport()"
+                    class="export-button import-button" [disabled]="importLoading"
+                    matTooltip="Importa calificaciones desde un archivo Excel (.xlsx)">
+                <mat-icon>upload_file</mat-icon>
+                {{ importLoading ? 'Importando...' : 'Importar desde Excel' }}
+            </button>
+
+            <button mat-raised-button (click)="exportToExcel()" class="export-button"
+                    matTooltip="Exporta las calificaciones actuales a Excel">
                 <mat-icon>download</mat-icon>
                 Exportar a Excel
             </button>
         </div>
+
+        <!-- Panel de resultados de importación -->
+        <mat-card class="import-results-card" *ngIf="showImportResults">
+            <div class="import-results-header">
+                <mat-icon color="primary">summarize</mat-icon>
+                <h3>Resultado de Importación</h3>
+                <button mat-icon-button (click)="closeImportResults()" class="close-results-btn">
+                    <mat-icon>close</mat-icon>
+                </button>
+            </div>
+
+            <!-- Resumen estadístico -->
+            <div class="import-summary">
+                <div class="summary-item success-item">
+                    <mat-icon>check_circle</mat-icon>
+                    <span class="summary-count">{{ importSummary.matched }}</span>
+                    <span class="summary-label">Importados</span>
+                </div>
+                <div class="summary-item warn-item" *ngIf="importSummary.notFound > 0">
+                    <mat-icon>warning</mat-icon>
+                    <span class="summary-count">{{ importSummary.notFound }}</span>
+                    <span class="summary-label">Omitidos</span>
+                </div>
+                <div class="summary-item error-item" *ngIf="importSummary.invalid > 0">
+                    <mat-icon>error</mat-icon>
+                    <span class="summary-count">{{ importSummary.invalid }}</span>
+                    <span class="summary-label">Con error</span>
+                </div>
+                <div class="summary-item total-item">
+                    <mat-icon>list</mat-icon>
+                    <span class="summary-count">{{ importSummary.total }}</span>
+                    <span class="summary-label">Total filas</span>
+                </div>
+            </div>
+
+            <!-- Errores críticos -->
+            <div class="import-errors" *ngIf="importErrors.length > 0">
+                <div class="section-label error-label">
+                    <mat-icon>error_outline</mat-icon>
+                    Errores ({{ importErrors.length }})
+                </div>
+                <ul class="error-list">
+                    <li *ngFor="let err of importErrors" class="error-item">
+                        <mat-icon>close</mat-icon> {{ err }}
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Advertencias -->
+            <div class="import-warnings" *ngIf="importWarnings.length > 0">
+                <div class="section-label warning-label">
+                    <mat-icon>warning_amber</mat-icon>
+                    Advertencias ({{ importWarnings.length }})
+                </div>
+                <ul class="warning-list">
+                    <li *ngFor="let w of importWarnings" class="warning-item">
+                        <mat-icon>info</mat-icon> {{ w }}
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Preview de registros importados -->
+            <div class="import-preview" *ngIf="importPreview.length > 0">
+                <div class="section-label success-label">
+                    <mat-icon>check_circle_outline</mat-icon>
+                    Registros aplicados ({{ importPreview.length }})
+                </div>
+                <table class="preview-table">
+                    <thead>
+                        <tr>
+                            <th>Estudiante (Excel)</th>
+                            <th>Estudiante (Sistema)</th>
+                            <th>Calificación</th>
+                            <th>Coincidencia</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let item of importPreview"
+                            [class.partial-match]="item.matched === 'partial'">
+                            <td>{{ item.excelName }}</td>
+                            <td>{{ item.student.studentName || item.student.fullName }}</td>
+                            <td class="score-cell-preview">
+                                <span [class]="getScoreClass(item.score)">{{ item.score }}</span>
+                            </td>
+                            <td>
+                                <mat-icon *ngIf="item.matched === 'exact'" color="primary"
+                                    matTooltip="Coincidencia exacta">check_circle</mat-icon>
+                                <mat-icon *ngIf="item.matched === 'partial'" color="warn"
+                                    matTooltip="Coincidencia parcial">warning</mat-icon>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="import-actions" *ngIf="importPreview.length > 0">
+                <p class="import-note">
+                    <mat-icon>info</mat-icon>
+                    Las calificaciones ya fueron aplicadas en la tabla. Presiona
+                    <strong>"Guardar Calificaciones"</strong> para enviarlas a la base de datos.
+                </p>
+            </div>
+        </mat-card>
 
         <!-- InformaciÃ³n de Evaluacion seleccionada -->
         <mat-card class="evaluation-info" *ngIf="gradingData.length > 0">
@@ -273,7 +400,7 @@
         </mat-card>
 
         <!-- Estadísticas Globales -->
-        <div class="stats-cards global-stats" *ngIf="globalGradesData.length > 0">
+        <div class="global-stats-grid" *ngIf="globalGradesData.length > 0">
             <mat-card class="stat-card total-card">
                 <mat-icon>people</mat-icon>
                 <div class="stat-info">
@@ -293,7 +420,7 @@
             <mat-card class="stat-card highest-card">
                 <mat-icon>arrow_upward</mat-icon>
                 <div class="stat-info">
-                    <span class="stat-label">Calificación Más Alta</span>
+                    <span class="stat-label">Más Alta</span>
                     <span class="stat-value">{{ getGlobalHighestScore() }}</span>
                 </div>
             </mat-card>
@@ -301,21 +428,29 @@
             <mat-card class="stat-card lowest-card">
                 <mat-icon>arrow_downward</mat-icon>
                 <div class="stat-info">
-                    <span class="stat-label">Calificación Más Baja</span>
+                    <span class="stat-label">Más Baja</span>
                     <span class="stat-value">{{ getGlobalLowestScore() }}</span>
                 </div>
             </mat-card>
+        </div>
 
-            <button mat-raised-button color="accent" (click)="exportToExcel()" class="export-button">
+        <!-- Barra de acciones de la tabla -->
+        <div class="global-table-toolbar" *ngIf="globalGradesData.length > 0">
+            <span class="global-table-title">
+                <mat-icon>table_chart</mat-icon>
+                Resumen por estudiante
+            </span>
+            <button mat-stroked-button color="accent" (click)="exportToExcel()" class="global-export-btn">
                 <mat-icon>download</mat-icon>
                 Exportar a Excel
             </button>
         </div>
 
         <!-- Tabla Global -->
-        <mat-card class="table-card" *ngIf="globalGradesData.length > 0">
-            <div class="table-container">
+        <mat-card class="table-card global-table-card" *ngIf="globalGradesData.length > 0">
+            <div class="table-container global-table-container">
                 <table mat-table [dataSource]="globalGradesData" class="global-grades-table">
+
                     <!-- Columna Estudiante -->
                     <ng-container matColumnDef="student">
                         <th mat-header-cell *matHeaderCellDef>Estudiante</th>
@@ -333,7 +468,7 @@
                     <ng-container matColumnDef="evaluations">
                         <th mat-header-cell *matHeaderCellDef>Evaluaciones</th>
                         <td mat-cell *matCellDef="let row">
-                            <span class="total-badge">{{ row.evaluationsCount }}</span>
+                            <span class="count-badge good">{{ row.evaluationsCount }}</span>
                         </td>
                     </ng-container>
 
@@ -341,58 +476,56 @@
                     <ng-container matColumnDef="average">
                         <th mat-header-cell *matHeaderCellDef>Promedio</th>
                         <td mat-cell *matCellDef="let row">
-                            <div class="average-cell">
-                                <span class="count-badge" [class]="getAverageClass(row.average)"
-                                    *ngIf="row.average && row.average > 0">
-                                    {{ row.average }}
-                                </span>
-                                <span class="no-grade" *ngIf="!row.average || row.average === 0">
-                                    Sin calificaciones
-                                </span>
-                            </div>
+                            <span class="count-badge" [class]="getAverageClass(row.average)"
+                                *ngIf="row.average && row.average > 0">
+                                {{ row.average }}
+                            </span>
+                            <span class="no-grade" *ngIf="!row.average || row.average === 0">
+                                Sin calif.
+                            </span>
                         </td>
                     </ng-container>
 
-                    <!-- Columna MÃ¡s Alta -->
+                    <!-- Columna Más Alta -->
                     <ng-container matColumnDef="highest">
-                        <th mat-header-cell *matHeaderCellDef>MÃ¡s Alta</th>
+                        <th mat-header-cell *matHeaderCellDef>Más Alta</th>
                         <td mat-cell *matCellDef="let row">
-                            <span class="count-badge excellent" *ngIf="row.highest && row.highest > 0">{{ row.highest
-                                }}</span>
-                            <span class="no-grade" *ngIf="!row.highest || row.highest === 0">-</span>
+                            <span class="count-badge excellent" *ngIf="row.highest && row.highest > 0">{{ row.highest }}</span>
+                            <span class="no-grade" *ngIf="!row.highest || row.highest === 0">—</span>
                         </td>
                     </ng-container>
 
-                    <!-- Columna MÃ¡s Baja -->
+                    <!-- Columna Más Baja -->
                     <ng-container matColumnDef="lowest">
-                        <th mat-header-cell *matHeaderCellDef>MÃ¡s Baja</th>
+                        <th mat-header-cell *matHeaderCellDef>Más Baja</th>
                         <td mat-cell *matCellDef="let row">
                             <span class="count-badge poor" *ngIf="row.lowest && row.lowest > 0">{{ row.lowest }}</span>
-                            <span class="no-grade" *ngIf="!row.lowest || row.lowest === 0">-</span>
+                            <span class="no-grade" *ngIf="!row.lowest || row.lowest === 0">—</span>
                         </td>
                     </ng-container>
 
-                    <!-- Columna Total Calificaciones -->
+                    <!-- Columna Total -->
                     <ng-container matColumnDef="total">
                         <th mat-header-cell *matHeaderCellDef>Total</th>
                         <td mat-cell *matCellDef="let row">
-                            <span class="total-badge">{{ row.totalGrades }}</span>
+                            <span class="total-pill">{{ row.totalGrades }}</span>
                         </td>
                     </ng-container>
 
                     <!-- Columna Acciones -->
                     <ng-container matColumnDef="actions">
-                        <th mat-header-cell *matHeaderCellDef>Acciones</th>
+                        <th mat-header-cell *matHeaderCellDef></th>
                         <td mat-cell *matCellDef="let row">
-                            <button mat-raised-button color="primary" (click)="viewStudentDetail(row.studentId)"
-                                class="action-button">
-                                <mat-icon>visibility</mat-icon>
-                                Ver Detalles
+                            <button mat-icon-button color="primary"
+                                (click)="viewStudentDetail(row.studentId)"
+                                matTooltip="Ver detalle del estudiante"
+                                class="detail-icon-btn">
+                                <mat-icon>open_in_new</mat-icon>
                             </button>
                         </td>
                     </ng-container>
 
-                    <tr mat-header-row *matHeaderRowDef="globalDisplayedColumns"></tr>
+                    <tr mat-header-row *matHeaderRowDef="globalDisplayedColumns; sticky: true"></tr>
                     <tr mat-row *matRowDef="let row; columns: globalDisplayedColumns;" class="global-row"></tr>
                 </table>
             </div>
@@ -400,7 +533,7 @@
 
         <!-- Loading -->
         <div class="loading-state" *ngIf="loadingGlobal">
-            <mat-spinner></mat-spinner>
+            <mat-spinner diameter="48"></mat-spinner>
             <p>Cargando calificaciones...</p>
         </div>
 

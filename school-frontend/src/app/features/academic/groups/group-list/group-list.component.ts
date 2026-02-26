@@ -11,6 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatCardModule } from '@angular/material/card';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { GroupsService } from '../../../../core/services/groups.service';
 import { Group } from '../../../../core/models/group.model';
@@ -35,7 +36,8 @@ import { StudentEnrollmentDialogComponent } from '../student-enrollment-dialog/s
         MatSelectModule,
         MatChipsModule,
         MatCardModule,
-        MatDialogModule
+        MatDialogModule,
+        MatTooltipModule
     ],
     templateUrl: './group-list.component.html',
     styleUrls: ['./group-list.component.scss']
