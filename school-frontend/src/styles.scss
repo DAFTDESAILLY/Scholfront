@@ -4,59 +4,58 @@
 
 
 // =============================================================================
-// CSS VARIABLES - MINIMALIST / AMIGABLE THEME (Rose/Mint)
+// CSS VARIABLES - TEMA ROSA
 // =============================================================================
 :root {
-  // Primary Palette (Rosa Pastel Solicitado - #ecbcbc)
-  --primary-color: #ecbcbc;
-  --primary-light: #f9eaea;
-  --primary-dark: #d4a5a5; // Darker variant for contrast
+  /* ── Primario: Rosa Vibrante ── */
+  --primary-color: #E91E63;
+  --primary-light: #FCE4EC;
+  --primary-dark: #C2185B;
+  --primary-rgb: 233, 30, 99;
 
-  // Secondary/Accent (Azul Acero - #a8c8e5)
-  --secondary-color: #a8c8e5;
-  --secondary-light: #eef4f9;
-  --secondary-dark: #88accb;
+  /* ── Secundario: Rosa Medio ── */
+  --secondary-color: #F48FB1;
+  --secondary-light: #FCE4EC;
+  --secondary-dark: #EC407A;
 
-  // Accent (Azul Lavanda - #b5cbea)
-  --accent-color: #b5cbea;
-  --accent-light: #f0f4fb;
-  --accent-dark: #91abc9;
+  /* ── Acento ── */
+  --accent-color: #F48FB1;
+  --accent-light: #FFF0F5;
 
-  // Feedback Colors
-  // Success (Menta - #baeeca)
-  --color-success: #baeeca;
-  --color-success-light: rgba(186, 238, 202, 0.2);
-  --color-success-dark: #8ecf9f;
+  /* ── Feedback Colors ── */
+  --color-success: #66BB6A;
+  --color-success-light: rgba(102, 187, 106, 0.2);
+  --color-success-dark: #388E3C;
 
-  // Information (Aqua - #b6f0ef)
-  --color-info: #b6f0ef;
-  --color-info-light: rgba(182, 240, 239, 0.2);
-  --color-info-dark: #8bd4d3;
+  --color-info: #29B6F6;
+  --color-info-light: rgba(41, 182, 246, 0.2);
+  --color-info-dark: #0288D1;
 
-  --color-warning: #FFDDA9; // Integrated pastel amber
-  --color-warning-light: rgba(255, 221, 169, 0.2);
-  --color-warning-dark: #e1b376;
+  --color-warning: #FFA726;
+  --color-warning-light: rgba(255, 167, 38, 0.2);
+  --color-warning-dark: #F57C00;
 
-  --color-danger: #f7bdbd; // Integrated pastel red
-  --color-danger-light: rgba(247, 189, 189, 0.15);
-  --color-danger-dark: #c58686;
+  --color-danger: #EF5350;
+  --color-danger-light: rgba(239, 83, 80, 0.15);
+  --color-danger-dark: #C62828;
 
-  // Neutral / Surface
-  --neutral-900: #2d3748; // Softer deep navy for pastel harmony
-  --neutral-700: #4a5568;
-  --neutral-500: #718096;
-  --neutral-300: #e2e8f0;
-  --neutral-100: #f7fafc;
-  --white: #FFFFFF;
-
-  --bg-body: #f8fafc; // Very light clean background
+  /* ── Fondos ── */
+  --bg-body: #FFF0F5;
   --bg-card: #FFFFFF;
 
-  // Effects
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 10px 30px rgba(194, 130, 130, 0.15);
-  --shadow-primary: 0 4px 20px rgba(194, 130, 130, 0.3);
+  /* ── Texto / Neutrales ── */
+  --neutral-900: #4A1942;
+  --neutral-700: #6D4C5E;
+  --neutral-500: #9C7C8E;
+  --neutral-300: #E0E0E0;
+  --neutral-100: #F5F5F5;
+  --white: #FFFFFF;
+
+  /* ── Sombras con tinte rosa ── */
+  --shadow-sm: 0 1px 3px rgba(233, 30, 99, 0.05);
+  --shadow-md: 0 4px 20px rgba(233, 30, 99, 0.15);
+  --shadow-primary: 0 4px 20px rgba(233, 30, 99, 0.25);
+  --shadow-lg: 0 10px 30px rgba(233, 30, 99, 0.12);
 
   --radius-sm: 6px;
   --radius-md: 8px;

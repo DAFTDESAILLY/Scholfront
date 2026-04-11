@@ -10,6 +10,13 @@ import { MatMenuModule } from '@angular/material/menu';
 import { ApiNotificationService, ApiNotification } from '../../core/services/api-notification.service';
 import { Subscription } from 'rxjs';
 
+interface NavItem {
+    label: string;
+    icon: string;
+    route: string;
+    badge?: string;
+}
+
 @Component({
     selector: 'app-sidebar',
     standalone: true,
@@ -33,13 +40,13 @@ export class SidebarComponent {
     notifications: ApiNotification[] = [];
     private subscriptions = new Subscription();
 
-    navItems = [
+    navItems: NavItem[] = [
         { label: 'Tablero', icon: 'dashboard', route: '/dashboard' },
         { label: 'Académico', icon: 'school', route: '/contexts' },
         { label: 'Periodos', icon: 'date_range', route: '/periods' },
         { label: 'Materias', icon: 'library_books', route: '/subjects' },
         { label: 'Grupos', icon: 'class', route: '/groups' },
-        { label: 'Estudiantes', icon: 'people', route: '/students', badge: '3' },
+        { label: 'Estudiantes', icon: 'people', route: '/students' },
         { label: 'Asistencia', icon: 'event_available', route: '/evaluations/attendance' },
         { label: 'Evaluaciones', icon: 'assignment', route: '/evaluations/definitions' },
         { label: 'Calificaciones', icon: 'grade', route: '/evaluations/grading' },

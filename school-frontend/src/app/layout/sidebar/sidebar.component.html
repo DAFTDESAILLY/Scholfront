@@ -13,8 +13,8 @@
             <span class="sidebar-label" *ngIf="!isCollapsed">{{ item.label }}</span>
 
             <!-- Badge para notificaciones -->
-            <span class="sidebar-badge" *ngIf="item['badge'] && !isCollapsed">
-                {{ item['badge'] }}
+            <span class="sidebar-badge" *ngIf="item.badge && !isCollapsed">
+                {{ item.badge }}
             </span>
         </a>
     </nav>
